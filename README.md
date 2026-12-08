@@ -57,6 +57,7 @@ nothing is selected.
 | Action | Key / mouse |
 |---|---|
 | Select | <kbd>V</kbd>, click a vector |
+| Move | Drag the vector, or arrow keys (Shift = ×10, step in the Selection panel) |
 | Add to selection | Shift-click, or Shift-click in the Vectors list |
 | Group / Ungroup | <kbd>Ctrl</kbd>+<kbd>G</kbd> / <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd> |
 | Rectangle / Circle | <kbd>R</kbd> / <kbd>C</kbd>, drag |

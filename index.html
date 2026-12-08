@@ -91,7 +91,17 @@
         <button id="sel-apply" class="mini">Apply size</button>
         <button id="sel-centre" class="mini" title="Centre on the 300 × 180 mm bed">Centre on bed</button>
       </div>
-      <p class="hint" id="sel-hint">Select a vector to see and change its size.</p>
+      <div class="nudge" aria-label="Move the selection">
+        <span></span><button class="mini" data-nudge="0,1" title="Move up (arrow key)">↑</button><span></span>
+        <button class="mini" data-nudge="-1,0" title="Move left (arrow key)">←</button>
+        <span class="nudge-mid">move</span>
+        <button class="mini" data-nudge="1,0" title="Move right (arrow key)">→</button>
+        <span></span><button class="mini" data-nudge="0,-1" title="Move down (arrow key)">↓</button><span></span>
+      </div>
+      <label class="mini-label">Nudge step (mm)
+        <input id="sel-step" type="number" min="0.1" step="0.5" value="1">
+      </label>
+      <p class="hint" id="sel-hint">Drag a vector to move it. Arrow keys nudge by the step (Shift = ×10).</p>
     </section>
   </aside>
 

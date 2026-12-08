@@ -1105,8 +1105,8 @@
     const hint = $("#sel-hint");
     if (hint) {
       hint.textContent = state.selection.length > 1
-        ? "Several vectors selected — the size is their combined box."
-        : "Type a width or height and press Enter; it scales about the corner.";
+        ? "Several vectors selected — drag or nudge them together."
+        : "Drag to move; type W/H and press Enter to resize. Arrow keys nudge.";
     }
   }
 
@@ -1144,6 +1144,19 @@
     draw();
     pushHistory();
     toast("Size " + nf(curW * sx, 1) + " × " + nf(curH * sy, 1) + " mm");
+  }
+
+  function nudgeStep() {
+    return Math.max(0.1, parseFloat($("#sel-step") && $("#sel-step").value) || 1);
+  }
+
+  function nudgeSelection(dx, dy) {
+    const shapes = state.shapes.filter(s => state.selection.indexOf(s.id) >= 0);
+    if (!shapes.length) return;
+    for (const s of shapes) s.contours = G.translatePaths(s.contours, dx, dy);
+    compile();
+    renderVectors();
+    draw();
   }
 
   function zoomToBounds(bb) {
@@ -1769,7 +1782,31 @@
 
     if (state.tool === "select") {
       const hit = pickShape(world);
-      selectShape(hit, e.shiftKey);
+      if (!hit) {
+        if (!e.shiftKey) selectShape(null);
+        renderVectors();
+        draw();
+        return;
+      }
+      if (e.shiftKey) {
+        selectShape(hit, true);
+        renderVectors();
+        draw();
+        return;
+      }
+      if (state.selection.indexOf(hit.id) < 0) selectShape(hit, false);
+      const chosen = state.shapes.filter(s => state.selection.indexOf(s.id) >= 0);
+      state.drag = {
+        mode: "move",
+        start: world,
+        moved: false,
+        shapes: chosen.map(s => ({
+          s,
+          pts: s.contours.map(c => c.map(p => ({ x: p.x, y: p.y })))
+        }))
+      };
+      canvas.setPointerCapture(e.pointerId);
+      canvas.style.cursor = "grabbing";
       renderVectors();
       draw();
       return;
@@ -1812,12 +1849,23 @@
           s.contours[state.drag.ci][state.drag.pi] = snapPt(world);
           state.drag.moved = true;
         }
+      } else if (state.drag.mode === "move") {
+        const dx = world.x - state.drag.start.x;
+        const dy = world.y - state.drag.start.y;
+        const mx = state.snap ? Math.round(dx) : dx;
+        const my = state.snap ? Math.round(dy) : dy;
+        for (const item of state.drag.shapes) {
+          item.s.contours = item.pts.map(c => c.map(p => ({ x: p.x + mx, y: p.y + my })));
+        }
+        state.drag.moved = Math.abs(mx) > 1e-6 || Math.abs(my) > 1e-6;
       } else {
         state.drag.b = snapPt(world);
       }
       draw();
     } else if (state.poly) {
       draw();
+    } else if (state.tool === "select") {
+      canvas.style.cursor = pickShape(world) ? "move" : "default";
     }
   });
 
@@ -1828,6 +1876,13 @@
     if (d.mode === "pan") { draw(); return; }
 
     if (d.mode === "vertex") {
+      if (d.moved) { compile(); renderVectors(); }
+      draw();
+      return;
+    }
+
+    if (d.mode === "move") {
+      canvas.style.cursor = "default";
       if (d.moved) { compile(); renderVectors(); }
       draw();
       return;
@@ -1928,6 +1983,14 @@
   });
   $("#sel-apply").addEventListener("click", applySelectionSize);
   $("#sel-centre").addEventListener("click", () => centreSelection("both"));
+
+  document.querySelectorAll("[data-nudge]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const parts = btn.dataset.nudge.split(",").map(Number);
+      const st = nudgeStep();
+      nudgeSelection(parts[0] * st, parts[1] * st);
+    });
+  });
 
   $("#op-list").addEventListener("click", e => {
     const card = e.target.closest(".op-card");
@@ -2221,6 +2284,17 @@
   window.addEventListener("keydown", e => {
     const tag = (e.target.tagName || "").toLowerCase();
     if (tag === "input" || tag === "select" || tag === "textarea") return;
+
+    if (state.selection.length && state.tool !== "edit" && e.key.indexOf("Arrow") === 0) {
+      const st = nudgeStep() * (e.shiftKey ? 10 : 1);
+      const dx = e.key === "ArrowLeft" ? -st : e.key === "ArrowRight" ? st : 0;
+      const dy = e.key === "ArrowUp" ? st : e.key === "ArrowDown" ? -st : 0;
+      if (dx || dy) {
+        e.preventDefault();
+        nudgeSelection(dx, dy);
+        return;
+      }
+    }
 
     const mod = e.ctrlKey || e.metaKey;
     if (mod && (e.key === "z" || e.key === "Z")) {

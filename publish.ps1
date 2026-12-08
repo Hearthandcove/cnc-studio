@@ -62,11 +62,13 @@ $owner = (gh api user --jq ".login" 2>&1 | Select-Object -Last 1)
 if (-not $owner) { Stop-Here "Could not read your GitHub login. Run: gh auth status" }
 
 Write-Host "Creating or updating github.com/$owner/$Repo ..."
+$null = gh auth setup-git 2>&1
 $null = gh repo view "$owner/$Repo" 2>&1
 if ($LASTEXITCODE -eq 0) {
   git remote remove origin 2>$null
   git remote add origin "https://github.com/$owner/$Repo.git"
   git push -u origin main
+  if ($LASTEXITCODE -ne 0) { Stop-Here "Push failed. Run: gh auth setup-git, then try again." }
 } else {
   gh repo create $Repo --public --source=. --push --description "Offline 2.5D CAM for the Genmitsu 3018-MX3"
 }

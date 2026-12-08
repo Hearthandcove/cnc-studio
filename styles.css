@@ -629,6 +629,22 @@ button.primary:disabled, button.danger:disabled { opacity: .45; }
 .sel-grid input { width: 100%; }
 #sel-x, #sel-y { color: var(--muted); }
 
+.nudge {
+  display: grid;
+  grid-template-columns: 30px 1fr 30px;
+  gap: 4px;
+  align-items: center;
+  justify-items: center;
+  margin: 10px 0 6px;
+}
+.nudge .mini { width: 30px; padding: 4px 0; text-align: center; }
+.nudge-mid {
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  color: var(--muted);
+}
+
 /* ---------- trace image ---------- */
 
 .modal-box.trace { width: min(900px, 100%); height: auto; max-height: 92vh; }
