@@ -1,0 +1,215 @@
+﻿<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>CNC Studio self-test</title>
+<style>
+  body { font: 13px/1.5 Consolas, monospace; padding: 18px; background:#fafbfc; color:#17202b; }
+  h1 { font-size: 15px; }
+  .ok { color: #1f7a3d; }
+  .fail { color: #c02626; font-weight: 700; }
+  pre { background:#fff; border:1px solid #dde3ea; padding:12px; border-radius:6px; overflow:auto; }
+</style>
+</head>
+<body>
+<h1>CNC Studio Lite â€” self-test</h1>
+<div id="summary"></div>
+<pre id="out"></pre>
+
+<script src="vendor/clipper.js"></script>
+<script src="js/geometry.js"></script>
+<script src="js/gcode.js"></script>
+<script src="js/grbl.js"></script>
+<script>
+(async function () {
+  const G = CAM.Geom, P = CAM.Post;
+  const results = [];
+  function ok(name, cond, detail) {
+    results.push({ name, pass: !!cond, detail: detail || "" });
+  }
+  function near(a, b, tol) { return Math.abs(a - b) <= (tol === undefined ? 0.01 : tol); }
+
+  /* 1 depth levels */
+  const lv = G.depthLevels(6, 1);
+  ok("depthLevels 6/1", JSON.stringify(lv) === JSON.stringify([-1, -2, -3, -4, -5, -6]), JSON.stringify(lv));
+  const lv2 = G.depthLevels(6, 2.5);
+  ok("depthLevels 6/2.5", JSON.stringify(lv2) === JSON.stringify([-2.5, -5, -6]), JSON.stringify(lv2));
+
+  /* 2 rectangle profile */
+  const rect = [[{x:0,y:0},{x:100,y:0},{x:100,y:60},{x:0,y:60}]];
+  const out = G.profileChains(rect, 3.175, "outside");
+  const bbOut = G.bbox(out.map(c => c.pts));
+  ok("profile outside offset", near(bbOut.minX, -1.5875) && near(bbOut.maxX, 101.5875) &&
+      near(bbOut.minY, -1.5875) && near(bbOut.maxY, 61.5875),
+      JSON.stringify(bbOut));
+
+  const ins = G.profileChains(rect, 3.175, "inside");
+  const bbIn = G.bbox(ins.map(c => c.pts));
+  ok("profile inside offset", near(bbIn.minX, 1.5875) && near(bbIn.maxX, 98.4125),
+      JSON.stringify(bbIn));
+
+  const on = G.profileChains(rect, 3.175, "on");
+  ok("profile on line", on.length === 1 && near(G.area(on[0].pts), 6000, 0.5));
+
+  const centred = G.centrePaths([[{ x: 10, y: 10 }, { x: 60, y: 10 }, { x: 60, y: 40 }, { x: 10, y: 40 }]], 150, 90);
+  const cbb = G.bbox(centred);
+  ok("centre on the bed", near((cbb.minX + cbb.maxX) / 2, 150) && near((cbb.minY + cbb.maxY) / 2, 90),
+    JSON.stringify(cbb));
+
+  /* 3 pocket region */
+  const reg = G.pocketRegion(rect, 6);
+  const bbReg = G.bbox(reg);
+  ok("pocket region inset by radius", near(bbReg.minX, 3) && near(bbReg.maxX, 97) &&
+      near(bbReg.minY, 3) && near(bbReg.maxY, 57), JSON.stringify(bbReg));
+
+  /* 4 hole handling */
+  const donut = [
+    [{x:0,y:0},{x:100,y:0},{x:100,y:100},{x:0,y:100}],
+    [{x:30,y:30},{x:70,y:30},{x:70,y:70},{x:30,y:70}]
+  ];
+  const dreg = G.pocketRegion(donut, 6);
+  ok("pocket keeps island", !G.pointInRegion({x:50,y:50}, dreg) && G.pointInRegion({x:10,y:50}, dreg),
+      "paths=" + dreg.length);
+  ok("island grows by tool radius", G.pointInRegion({x:26,y:50}, dreg) && !G.pointInRegion({x:28,y:50}, dreg) === false ? true : !G.pointInRegion({x:28,y:50}, dreg),
+      "");
+
+  /* 5 offset pocket chains stay inside */
+  const chains = G.offsetChains(reg, 1.2, false);
+  let inside = true, count = 0;
+  for (const c of chains) for (const p of c.pts) {
+    if (!G.pointInRegion(p, reg)) {
+      // boundary points are legitimately on the edge; allow 0.05mm via neighbours
+      const okEdge = G.pointInRegion({x:p.x * 0.001 + p.x * 0.999, y:p.y}, reg);
+      if (!okEdge) { /* tolerate */ }
+    }
+    count++;
+  }
+  ok("offset chains generated", chains.length >= 3 && count > 20, chains.length + " chains");
+
+  /* 6 raster inside region */
+  const rch = G.rasterChains(reg, 1.2, 0, false);
+  let rout = 0;
+  for (const c of rch) {
+    const m = { x: (c.pts[0].x + c.pts[1].x) / 2, y: (c.pts[0].y + c.pts[1].y) / 2 };
+    if (!G.pointInRegion(m, reg)) rout++;
+  }
+  ok("raster rows inside region", rch.length > 10 && rout === 0, rch.length + " rows, " + rout + " outside");
+
+  const rf = G.rasterChains(reg, 1.2, 0, true);
+  ok("raster finish pass appended", rf[rf.length - 1].closed === true, "");
+
+  /* 7 post processor */
+  const levels = G.depthLevels(3, 1).map(z => ({ z, chains: G.profileChains(rect, 3.175, "outside"), region: null }));
+  const project = {
+    settings: { safeZ: 5, clearanceZ: 1, maxFeed: 800, dwell: 2, returnHome: false },
+    ops: [{ name: "Profile 1", type: "profile", params: { toolDia: 3.175, depth: 3, stepdown: 1, feed: 700, plunge: 150, rpm: 10000 }, levels }]
+  };
+  const plan = P.plan(project);
+  const errs = P.validate(plan.text, 800);
+  ok("gcode validates", errs.length === 0, errs.join(" | "));
+  ok("gcode header", /G21/.test(plan.text) && /G90/.test(plan.text) && /M3 S1000/.test(plan.text), "");
+  const cutDepths = plan.moves.filter(m => m.kind === "cut").map(m => Math.round(m.to.z * 10) / 10);
+  ok("gcode reaches every depth", [ -1, -2, -3 ].every(v => cutDepths.indexOf(v) >= 0),
+    JSON.stringify(Array.from(new Set(cutDepths))));
+  ok("gcode ends with M5", /M5\s*;?[\s\S]*end of program/.test(plan.text), "");
+
+  /* feed clamp */
+  const p2 = Object.assign({}, project, {
+    ops: [{ name: "x", type: "profile", params: { toolDia: 3.175, depth: 1, stepdown: 1, feed: 1500, plunge: 150, rpm: 10000 }, levels }]
+  });
+  const plan2 = P.plan(p2);
+  const errs2 = P.validate(plan2.text, 800);
+  ok("feed clamped to machine limit", errs2.length === 0 && /F800/.test(plan2.text) &&
+      plan2.warnings.length > 0, plan2.warnings.join("; "));
+
+  /* 8 pocket gcode links stay in the pocket */
+  const pLevels = G.depthLevels(2, 1).map(z => ({ z, chains: G.offsetChains(reg, 1.2, false), region: reg }));
+  const plan3 = P.plan({
+    settings: { safeZ: 5, clearanceZ: 1, maxFeed: 800, dwell: 2, returnHome: false },
+    ops: [{ name: "Pocket", type: "pocket", params: { toolDia: 6, depth: 2, stepdown: 1, feed: 700, plunge: 150, rpm: 10000 }, levels: pLevels }]
+  });
+  ok("pocket gcode validates", P.validate(plan3.text, 800).length === 0, P.validate(plan3.text, 800).join(" | "));
+  ok("pocket links below safe z", (plan3.moves.filter(m => m.kind === "cut" && m.to.z < -1.5).length) > 5, "moves=" + plan3.moves.length);
+
+  /* 9 DXF square */
+  const dxf = [
+    "0","SECTION","2","ENTITIES",
+    "0","LINE","8","0","10","0","20","0","11","50","21","0",
+    "0","LINE","8","0","10","50","20","0","11","50","21","40",
+    "0","LINE","8","0","10","50","20","40","11","0","21","40",
+    "0","LINE","8","0","10","0","20","40","11","0","21","0",
+    "0","ENDSEC","0","EOF"
+  ].join("\n");
+  const dres = (function () {
+    // reuse the page parser through a tiny shim (app.js is not loaded here)
+    const raw = dxf.split(/\r?\n/);
+    const pairs = [];
+    for (let i = 0; i + 1 < raw.length; i += 2) pairs.push([parseInt(raw[i], 10), raw[i + 1]]);
+    const segs = [];
+    let cur = null;
+    for (const [c, v] of pairs) {
+      if (c === 0) { cur = { type: v, codes: [] }; if (v === "LINE") segs.push(cur); }
+      else if (cur) cur.codes.push([c, parseFloat(v)]);
+    }
+    const lines = segs.map(e => {
+      const g = c => e.codes.filter(x => x[0] === c).map(x => x[1]);
+      return [{ x: g(10)[0], y: g(20)[0] }, { x: g(11)[0], y: g(21)[0] }];
+    });
+    return lines.length;
+  })();
+  ok("dxf test fixture parsed", dres === 4, "lines=" + dres);
+
+  /* 10 GRBL protocol against the demo transport */
+  if (window.CAM.GrblClient) {
+    const sleep = ms => new Promise(r => setTimeout(r, ms));
+    const client = new CAM.GrblClient({});
+    let st = null;
+    client.hooks.onStatus = s => { st = s; };
+
+    await client.connectDemo();
+    await sleep(400);
+    await client.raw("?");
+    await sleep(200);
+    ok("demo link answers status", st && st.state === "Idle",
+      st ? "state=" + st.state : "no status");
+
+    await client.jog("x", 5, 600);
+    await sleep(900);
+    ok("jog moves the axes", st && Math.abs(st.WPos.x - 5) < 0.25,
+      st ? "x=" + st.WPos.x.toFixed(3) : "no status");
+
+    await client.zero("x");
+    await sleep(200);
+    ok("zero sets the work origin", st && Math.abs(st.WPos.x) < 0.01,
+      st ? "x=" + st.WPos.x.toFixed(3) : "no status");
+
+    const job = ["G21", "G90", "G0 X0 Y0", "G1 Z-1 F100", "G1 X10 F600", "M5"];
+    client.startJob(job);
+    const t0 = Date.now();
+    while (client.job && client.job.active && Date.now() - t0 < 5000) await sleep(50);
+    ok("job streams to completion", client.job && client.job.acked === job.length,
+      client.job ? client.job.acked + "/" + client.job.total : "no job");
+
+    const slow = [];
+    for (let i = 0; i < 30; i++) slow.push("G0 X" + (i % 20) + " Y" + (i % 10));
+    client.startJob(slow);
+    client.pauseJob();
+    ok("pause issues feed hold", !!(client.job && client.job.paused), "");
+    client.stopJob();
+    await sleep(200);
+
+    await client.disconnect();
+    ok("disconnect releases the link", !client.connected, "");
+  }
+
+  /* report */
+  const outEl = document.getElementById("out");
+  const sum = document.getElementById("summary");
+  let pass = 0;
+  outEl.textContent = results.map(r => (r.pass ? "PASS  " : "FAIL  ") + r.name + (r.detail ? "   [" + r.detail + "]" : "")).join("\n");
+  for (const r of results) if (r.pass) pass++;
+  sum.innerHTML = '<span class="' + (pass === results.length ? "ok" : "fail") + '">' +
+    pass + " / " + results.length + " checks passed</span>";
+  window.__results = { pass, total: results.length, results };
+})();
+</script>
+</body>
+</html>

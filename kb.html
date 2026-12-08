@@ -1,0 +1,843 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CNC Studio Lite — knowledge base</title>
+<style>
+  :root {
+    --bg: #f2f4f7;
+    --panel: #fff;
+    --ink: #17202b;
+    --muted: #667384;
+    --line: #dfe4eb;
+    --soft: #f6f8fa;
+    --accent: #2563eb;
+    --accent-soft: #e8efff;
+    --warn: #b45309;
+    --danger: #c02626;
+    --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+    --maxw: 860px;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 88px; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 14.5px/1.65 "Segoe UI", Inter, system-ui, sans-serif;
+  }
+
+  /* header */
+  header.top {
+    position: sticky; top: 0; z-index: 20;
+    background: rgba(255,255,255,.94);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--line);
+  }
+  .top-in {
+    max-width: 1240px; margin: 0 auto; padding: 10px 22px;
+    display: flex; align-items: center; gap: 16px;
+  }
+  .brand { display: flex; align-items: center; gap: 8px; font-weight: 650; letter-spacing: -.01em; white-space: nowrap; }
+  .brand i { width: 9px; height: 9px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .brand em { font-style: normal; color: var(--muted); font-weight: 500; }
+  .search {
+    margin-left: auto; display: flex; align-items: center; gap: 8px;
+    background: var(--soft); border: 1px solid var(--line); border-radius: 8px;
+    padding: 6px 10px; width: 300px;
+  }
+  .search input { border: 0; background: transparent; outline: none; font: inherit; width: 100%; color: var(--ink); }
+  .search kbd { font: 10px var(--mono); color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px; background: #fff; }
+  .top a.btn, .top button.btn {
+    border: 1px solid var(--line); background: #fff; color: var(--ink);
+    border-radius: 7px; padding: 7px 11px; font: 12.5px inherit; cursor: pointer;
+    text-decoration: none; white-space: nowrap;
+  }
+  .top a.btn:hover, .top button.btn:hover { background: var(--soft); }
+  .top a.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+
+  /* layout */
+  .layout {
+    max-width: 1240px; margin: 0 auto; padding: 22px;
+    display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 30px;
+  }
+  nav.toc {
+    position: sticky; top: 76px; align-self: start;
+    font-size: 12.8px; max-height: calc(100vh - 100px); overflow-y: auto;
+  }
+  nav.toc h6 {
+    margin: 0 0 8px 10px; font-size: 10px; letter-spacing: .09em;
+    text-transform: uppercase; color: var(--muted);
+  }
+  nav.toc a {
+    display: block; padding: 5px 10px; border-radius: 6px;
+    color: #43536a; text-decoration: none; border-left: 2px solid transparent;
+  }
+  nav.toc a:hover { background: #e9edf4; }
+  nav.toc a.on { background: var(--accent-soft); color: var(--accent); border-left-color: var(--accent); font-weight: 600; }
+  nav.toc a.sub { padding-left: 22px; font-size: 12px; color: var(--muted); }
+
+  main { max-width: var(--maxw); }
+
+  section.doc { margin-bottom: 46px; scroll-margin-top: 86px; }
+  section.doc > h2 {
+    font-size: 21px; letter-spacing: -.015em; margin: 0 0 6px;
+    padding-bottom: 8px; border-bottom: 1px solid var(--line);
+  }
+  section.doc > h2 small { font-weight: 400; color: var(--muted); font-size: 12px; margin-left: 8px; }
+  h3 { font-size: 15.5px; margin: 26px 0 8px; }
+  h4 { font-size: 13.5px; margin: 18px 0 6px; }
+  p { margin: 0 0 12px; }
+  ul, ol { margin: 0 0 14px; padding-left: 22px; }
+  li { margin-bottom: 5px; }
+  a { color: var(--accent); }
+  code {
+    font: 12.5px var(--mono); background: #eef1f6; border: 1px solid #e2e7ee;
+    border-radius: 4px; padding: 1px 5px;
+  }
+  pre {
+    background: #0f1720; color: #d7e2ef; border-radius: 8px;
+    padding: 12px 14px; overflow: auto; font: 12px/1.55 var(--mono);
+  }
+  pre .c { color: #8ba3bd; }
+
+  .lead { font-size: 15px; color: #3f4e63; }
+
+  .note, .warn, .tip {
+    border-radius: 8px; padding: 10px 13px; margin: 14px 0;
+    font-size: 13.2px; border: 1px solid;
+  }
+  .note { background: #eff5ff; border-color: #cfe0ff; }
+  .tip { background: #eef9f1; border-color: #c9e9d3; }
+  .warn { background: #fff7e8; border-color: #f2ddb4; }
+  .note b, .warn b, .tip b { display: block; margin-bottom: 2px; }
+
+  table {
+    width: 100%; border-collapse: collapse; margin: 12px 0 18px;
+    font-size: 13px; background: #fff;
+    border: 1px solid var(--line); border-radius: 8px; overflow: hidden;
+  }
+  th, td { text-align: left; padding: 8px 11px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: #f3f6fa; font-size: 11px; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+  tr:last-child td { border-bottom: 0; }
+  td code { font-size: 11.5px; }
+
+  .steps { counter-reset: step; list-style: none; padding: 0; margin: 10px 0 18px; }
+  .steps > li {
+    counter-increment: step; position: relative;
+    padding: 2px 0 14px 44px; margin: 0;
+  }
+  .steps > li::before {
+    content: counter(step);
+    position: absolute; left: 0; top: 0;
+    width: 28px; height: 28px; border-radius: 50%;
+    background: var(--accent); color: #fff;
+    display: grid; place-items: center; font: 12px var(--mono);
+  }
+  .steps > li::after {
+    content: ""; position: absolute; left: 13.5px; top: 30px; bottom: 2px;
+    width: 1px; background: #d7e3fb;
+  }
+  .steps > li:last-child::after { display: none; }
+  .steps > li > b:first-child { display: block; margin-bottom: 2px; }
+
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 760px) { .split { grid-template-columns: 1fr; } }
+
+  .card {
+    border: 1px solid var(--line); border-radius: 9px; padding: 12px 14px;
+    background: #fff;
+  }
+  .card h5 { margin: 0 0 6px; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+
+  .kbd {
+    font: 11px var(--mono); background: #fff; border: 1px solid var(--line);
+    border-bottom-width: 2px; border-radius: 4px; padding: 0 5px;
+  }
+
+  .empty-search {
+    display: none; padding: 30px; text-align: center; color: var(--muted);
+    background: #fff; border: 1px dashed var(--line); border-radius: 10px;
+  }
+
+  .badge-row { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0 16px; }
+  .chip {
+    font-size: 11.5px; padding: 3px 9px; border-radius: 20px;
+    background: #fff; border: 1px solid var(--line); color: #43536a;
+  }
+
+  footer.foot {
+    max-width: 1240px; margin: 0 auto; padding: 10px 22px 40px;
+    color: var(--muted); font-size: 12px;
+  }
+
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: 1fr; }
+    nav.toc { position: static; max-height: none; display: none; }
+    .top-in { flex-wrap: wrap; gap: 8px; }
+    .search { order: 9; flex: 1 1 100%; width: auto; }
+  }
+
+  @media print {
+    header.top, nav.toc, .search, .badge-row, footer.foot { display: none !important; }
+    body { background: #fff; font-size: 11pt; }
+    .layout { display: block; padding: 0; }
+    section.doc { break-inside: avoid; margin-bottom: 26px; }
+    a { color: #000; text-decoration: none; }
+    pre { background: #f4f4f4; color: #111; border: 1px solid #ccc; }
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="top-in">
+    <div class="brand"><i></i>CNC Studio <em>Lite</em> · Knowledge base</div>
+    <div class="search">
+      <input id="q" type="search" placeholder="Search the guide…" aria-label="Search">
+      <kbd>/</kbd>
+    </div>
+    <button class="btn" id="print">Print</button>
+    <a class="btn" href="tour.html">Watch the tour</a>
+    <a class="btn primary" href="index.html">Open the app</a>
+  </div>
+</header>
+
+<div class="layout">
+  <nav class="toc" id="toc">
+    <h6>Contents</h6>
+    <a href="#overview">Overview</a>
+    <a href="#offline">Offline use</a>
+    <a href="#start">Step by step</a>
+    <a href="#concepts">Concepts</a>
+    <a href="#design">The design side</a>
+    <a href="#params">Operation parameters</a>
+    <a href="#machine">The machine side</a>
+    <a href="#feeds">Feeds &amp; speeds</a>
+    <a href="#safety">Safety checklist</a>
+    <a href="#selftest">Self-test</a>
+    <a href="#trouble">Troubleshooting</a>
+    <a href="#glossary">Glossary</a>
+    <a href="#limits">Limits &amp; FAQ</a>
+  </nav>
+
+  <main id="content">
+
+    <!-- ============================================================ -->
+    <section class="doc" id="overview">
+      <h2>Overview <small>what this tool is, and what it is not</small></h2>
+      <p class="lead">CNC Studio Lite turns a flat drawing into GRBL G-code for the Genmitsu 3018-MX3,
+      then sends that code to the machine — two halves of one workflow in a single page.</p>
+
+      <div class="split">
+        <div class="card">
+          <h5>Part 1 · Design</h5>
+          <p style="margin:0">Draw or import vectors, then add a <b>profile</b> (cut along a line) or
+          <b>area clearance</b> (clear the inside of a shape). The preview shows every move before you commit.</p>
+        </div>
+        <div class="card">
+          <h5>Part 2 · Machine</h5>
+          <p style="margin:0">Connect over USB, jog to the corner, set zero, and stream the job. Pause, resume
+          and stop are always one click away.</p>
+        </div>
+      </div>
+
+      <div class="badge-row">
+        <span class="chip">2.5D CAM</span>
+        <span class="chip">Profile &amp; pocket</span>
+        <span class="chip">DXF / SVG import</span>
+        <span class="chip">Installed fonts → outlines</span>
+        <span class="chip">GRBL 1.1</span>
+        <span class="chip">Web Serial</span>
+        <span class="chip">E-STOP</span>
+        <span class="chip">Works offline</span>
+      </div>
+
+      <h3>What you need</h3>
+      <ul>
+        <li>Chrome or Edge (the machine half uses Web Serial; Firefox and Safari cannot connect).</li>
+        <li>The 3018-MX3 powered on, USB connected, with limit switches working.</li>
+        <li>Candle or another sender <b>closed</b> — only one program can own the serial port.</li>
+        <li>A vector to cut: draw one, or import DXF/SVG.</li>
+      </ul>
+
+      <div class="note"><b>Z zero is the top of the stock.</b> Every depth in the app is measured down from
+      the surface you touch off on. If you zero on the bed instead, subtract the stock thickness from every depth.</div>
+
+      <div class="note"><b>Everything is millimetres.</b> Positions, tool diameter, depths, stepdowns, borders and
+      text heights are mm; feeds are mm/min; the post emits <code>G21</code>, and the DRO and status bar read mm.</div>
+
+      <p>New here? Read <a href="#start">Step by step</a> first, then watch the
+      <a href="tour.html">animated walkthrough</a>.</p>
+    </section>
+
+    <!-- ============================================================ -->
+    <section class="doc" id="offline">
+      <h2>Offline use <small>no internet required — nothing is fetched</small></h2>
+      <p class="lead">The whole tool is a folder of files. It never contacts a server: the fonts come from your
+      machine, the CAM maths and G-code run in the page, and the libraries are bundled.</p>
+
+      <h3>Use it from disk</h3>
+      <ol>
+        <li>Keep the folder intact — <code>index.html</code> loads <code>js/</code> and <code>vendor/</code> beside it.</li>
+        <li>Double-click <code>index.html</code> in Chrome or Edge.</li>
+        <li>That is it. Disconnect the network and reload — it behaves exactly the same.</li>
+      </ol>
+
+      <h3>Carry it with you</h3>
+      <p>Copy the folder (or <code>cnc-studio-offline.zip</code>) to a USB stick, a shop laptop or a network
+      share. Nothing to install, no account. Keep the structure: moving the HTML files away from
+      <code>js/</code> and <code>vendor/</code> will break them.</p>
+
+      <h3>What still works offline</h3>
+      <table>
+        <tr><th>Feature</th><th>Needs the internet?</th></tr>
+        <tr><td>Drawing, DXF/SVG import, toolpaths, G-code, simulation</td><td>No</td></tr>
+        <tr><td>Text from installed fonts</td><td>No — fonts are local, the parser is bundled</td></tr>
+        <tr><td>Connecting and cutting on the 3018</td><td>No — USB only</td></tr>
+        <tr><td>Self-test and demo machine</td><td>No</td></tr>
+        <tr><td>This guide and the tour</td><td>No — local pages</td></tr>
+      </table>
+
+      <h3>If the browser blocks local files</h3>
+      <p>Some managed machines refuse <code>file://</code> pages, or Web Serial from them. Serve the folder
+      from any static server on the same PC instead (an editor's “Live Server”, or
+      <code>python -m http.server</code> if Python is installed), then open <code>http://localhost:8000</code>.
+      That is still offline — localhost never leaves the machine.</p>
+
+      <div class="tip"><b>Proving it.</b> Open DevTools → Network, reload, and look at the request list: every
+      entry starts with <code>file://</code> (or <code>localhost</code>). There are no CDN or analytics calls
+      to block.</div>
+
+      <p>To update, replace the folder with a newer copy. Keep your <code>.nc</code> exports and DXF/SVG files
+      elsewhere — they are your work, not part of the app.</p>
+    </section>
+
+    <!-- ============================================================ -->
+    <section class="doc" id="start">
+      <h2>Step by step <small>first part, start to finish</small></h2>
+      <p>This walkthrough cuts a simple rectangular sign blank with a rounded pocket inside it. It assumes a
+      2&nbsp;mm flat bit, 3&nbsp;mm deep, in softwood or MDF.</p>
+
+      <h3>Part A — design and generate</h3>
+      <ol class="steps">
+        <li><b>Open the app.</b> Double-click <code>index.html</code>, or use the button at the top of this page.</li>
+        <li><b>Draw the outline.</b> Press <span class="kbd">R</span> and drag on the grid. Hold the mouse still
+        for a moment: the status bar shows the outline size. A 140 × 90&nbsp;mm blank is a good test.</li>
+        <li><b>Add text (optional).</b> Click <b>Text…</b> (or press <span class="kbd">T</span>), type your
+        wording, then <b>Scan installed fonts</b> and pick a family and style. Set the height in millimetres and
+        click <b>Add to job</b>. The letters arrive as closed outlines, so they take a profile or pocket like any
+        other vector. If the browser cannot list fonts, use <b>Load font file…</b> with a .ttf or .otf.</li>
+        <li><b>Add the profile.</b> With the vector selected, click <b>+ Profile</b>. Set Tool ⌀ <code>2</code>,
+        Depth <code>3</code>, Stepdown <code>1</code>, Feed <code>700</code>, Plunge <code>150</code>, Side
+        <code>Outside</code>. Three passes appear: −1, −2, −3&nbsp;mm.</li>
+        <li><b>Add area clearance (optional).</b> Click <b>+ Area clearance</b>, choose <code>Offset</code>
+        strategy, 40&nbsp;% stepover, Finish on. The preview fills with concentric passes.</li>
+        <li><b>Check the preview.</b> Red lines are cutting moves; dashed grey are rapids. The status bar shows
+        cut length and an estimated time. Look for anything that runs outside the stock.</li>
+        <li><b>Read the G-code.</b> Click <b>G-code</b>. Check the header (G21, G90), the tool line, and the first
+        Z depth. Close when satisfied.</li>
+        <li><b>Export.</b> Click <b>Export G-code</b>. A <code>.nc</code> file downloads. You do not have to keep
+        it — the machine panel sends the same text directly.</li>
+        <li><b>Fit the view.</b> Press <span class="kbd">F</span> so the whole job is visible next to the
+        control panel.</li>
+      </ol>
+
+      <h3>Part B — set up and cut</h3>
+      <ol class="steps">
+        <li><b>Clamp the stock</b> and insert the 2&nbsp;mm bit. Set the spindle speed on the dial
+        (the 775 motor is manual; the app's S value is informational).</li>
+        <li><b>Open Control</b> in the top bar and click <b>Connect…</b>. Pick the CH340/USB serial port.
+        The badge turns green and the DRO starts updating.</li>
+        <li><b>Home if you have limit switches</b> — click <b>Home</b>. The machine seeks its switches and
+        backs off. Skip if you always work from a fixed corner.</li>
+        <li><b>Jog to the work origin.</b> Set the step to 10&nbsp;mm for travel and 1&nbsp;mm near the corner.
+        Jog X and Y until the bit is over the bottom-left corner of the stock.</li>
+        <li><b>Zero XY.</b> Click <b>Zero XY</b>. The DRO reads 0.000 / 0.000 — that corner is now the drawing origin.</li>
+        <li><b>Touch off Z.</b> Lower the bit until it just touches the surface (paper method), then click
+        <b>Zero Z</b>. The DRO Z reads 0.000.</li>
+        <li><b>Air-cut first (recommended).</b> Raise Z by 5&nbsp;mm with a jog, send the job, and watch the path.
+        If it looks right, re-zero Z and run it for real.</li>
+        <li><b>Send the job.</b> Click <b>Send job</b> and confirm. The progress bar and DRO show what is
+        happening; <b>Pause</b> holds the feed, <b>Stop</b> resets the controller.</li>
+        <li><b>Finish.</b> The spindle stops (<code>M5</code>) and the tool retracts. Wait for the machine to be
+        idle, then remove the part.</li>
+      </ol>
+
+      <div class="warn"><b>Keep a hand on E-STOP.</b> The first time you run any new file, watch the first
+      plunge. If the Z is wrong or the path is mirrored, press the red button immediately.</div>
+    </section>
+
+    <!-- ============================================================ -->
+    <section class="doc" id="concepts">
+      <h2>Concepts <small>the six ideas behind every job</small></h2>
+
+      <h3>1 · Vector and contour</h3>
+      <p>A vector is one or more closed contours in millimetres. A contour drawn inside another is treated as a
+      hole automatically (even-odd rule), so a rectangle inside a rectangle becomes a ring.</p>
+
+      <h3>2 · Tool radius and offset</h3>
+      <p>The machine moves the <em>centre</em> of the bit, but you care about the <em>edge</em>. The app offsets
+      every path by half the tool diameter:</p>
+      <ul>
+        <li><b>Outside profile</b> — path grows by the radius; the part keeps its size.</li>
+        <li><b>Inside profile</b> — path shrinks; a hole keeps its drawn size.</li>
+        <li><b>Area clearance</b> — the pocket boundary shrinks by the radius so the wall is not gouged.</li>
+      </ul>
+
+      <h3>3 · Z zero and depth</h3>
+      <p>Z0 is the stock surface. A 3&nbsp;mm deep cut goes to Z −3. For a through cut, set the depth to the stock
+      thickness plus 0.2&nbsp;mm. The 3018 has 45&nbsp;mm of Z travel; the post warns below that.</p>
+
+      <h3>4 · Stepdown</h3>
+      <p>How much material each pass removes. A 2&nbsp;mm bit in softwood is happy near 1&nbsp;mm per pass;
+      hardwood 0.5&nbsp;mm. The last pass always lands exactly on the total depth.</p>
+
+      <h3>5 · Stepover</h3>
+      <p>How far apart pocket passes are, as a percentage of the tool diameter. 40&nbsp;% leaves overlap and a
+      clean floor. Above 50&nbsp;% the floor starts to show ridges.</p>
+
+      <h3>6 · G-code and GRBL</h3>
+      <p>The output is plain GRBL: <code>G21</code> millimetres, <code>G90</code> absolute, <code>G0</code>
+      rapid, <code>G1</code> feed, <code>M3/M5</code> spindle, <code>G4</code> dwell. No arcs, no canned cycles —
+      straight segments only, which every GRBL build understands.</p>
+    </section>
+
+    <!-- ============================================================ -->
+    <section class="doc" id="design">
+      <h2>The design side <small>drawing, importing, previewing</small></h2>
+
+      <h3>Drawing</h3>
+      <table>
+        <tr><th>Tool</th><th>How</th><th>Notes</th></tr>
+        <tr><td>Rectangle</td><td><span class="kbd">R</span>, drag</td><td>Drag in any direction; the rectangle is axis-aligned.</td></tr>
+        <tr><td>Circle</td><td><span class="kbd">C</span>, drag from centre</td><td>Radius follows the cursor; 6 points per mm of radius.</td></tr>
+        <tr><td>Polygon</td><td><span class="kbd">P</span>, click points</td><td>Double-click or <span class="kbd">Enter</span> closes it.</td></tr>
+        <tr><td>Polyline</td><td><span class="kbd">L</span>, click points</td><td>Closed automatically — CAM needs a closed loop.</td></tr>
+      </table>
+      <p>Select with <span class="kbd">V</span> and click. Pan with the middle mouse button or Alt-drag; zoom with
+      the wheel; <span class="kbd">F</span> fits the view; <span class="kbd">Delete</span> removes the selected vector.</p>
+
+      <h3>Arrange</h3>
+      <p>Every dimension is in millimetres: the bed is 300 × 180 mm, the origin is the bottom-left corner, and
+      the bed centre is (150, 90).</p>
+      <ul>
+        <li><b>Centre horizontally / vertically / on the bed</b> — moves the selection so its bounding box is
+        centred on X 150, Y 90, or both. With nothing selected, every vector moves together.</li>
+        <li><b>Group / Ungroup</b> — a group selects, moves and deletes as one unit. Shift-click on the canvas or
+        in the Vectors list to add to the selection. <span class="kbd">Ctrl</span>+<span class="kbd">G</span>
+        groups, <span class="kbd">Ctrl</span>+<span class="kbd">Shift</span>+<span class="kbd">G</span> ungroups.
+        Grouping is organisational: each vector keeps its own geometry and toolpaths.</li>
+        <li><b>Add border</b> — adds a closed rectangle around the selection, offset by the gap you type
+        (default 5 mm). It arrives as a separate vector, ready for its own profile cut, and the app warns if it
+        runs past the bed.</li>
+        <li><b>Weld / Explode</b> — weld merges the selected vectors into one object (the union of their
+        outlines); explode splits a multi-contour vector into one object per contour, and any operation on it
+        follows the new pieces.</li>
+        <li><b>Combine &amp; transform</b> — union, subtract and intersect the selection; move, scale, rotate,
+        mirror and duplicate in the Transform dialog; drag vertices with <b>Edit points</b>.</li>
+      </ul>
+
+      <p><b>Tools &amp; feeds</b> (Operations panel) keeps a tool list in the browser and calculates a feed from
+      material, diameter, flutes and rpm. <b>Setup</b> in the machine panel reads and writes GRBL's travel,
+      steps, backlash, homing and limit settings, with a steps calibration helper.</p>
+
+      <h3>Text</h3>
+      <p>Text becomes real geometry, not a bitmap: every letter is converted to closed outlines in millimetres,
+      so profiles, pockets and islands behave exactly as they do on drawn vectors.</p>
+      <ol>
+        <li>Open <b>Text…</b> (<span class="kbd">T</span>).</li>
+        <li>Type the wording. Multi-line text is not supported — add a second text object instead.</li>
+        <li>Click <b>Scan installed fonts</b>. Chrome asks permission once, then lists every installed family.</li>
+        <li>Pick a family and a style, and set the height in millimetres (cap height is roughly 70&nbsp;% of it).</li>
+        <li>Click <b>Add to job</b>. The outlines land in the middle of the current view, inside the work area.</li>
+      </ol>
+      <p><b>Load font file…</b> accepts .ttf, .otf and .woff for fonts that are not installed or when the browser
+      cannot list them (Firefox and Safari have no Local Font Access API). .woff2 is not supported.</p>
+      <div class="note"><b>Text is not editable after adding.</b> It is a vector. To change a word, delete the
+      vector and add the text again — the operation settings stay.</div>
+
+      <h3>Trace an image</h3>
+      <p><b>Trace image…</b> turns a bitmap (PNG, JPG, BMP, WebP) into closed outlines that the profile and pocket
+      operations can cut. Everything happens locally — the picture never leaves the computer.</p>
+      <ol>
+        <li><b>Image</b> — choose the file. Transparent PNGs use the alpha channel automatically; photos and
+        white-background art use brightness.</li>
+        <li><b>Threshold</b> — moves the cut-off between “ink” and “background”. Raise it if the trace is too fat,
+        lower it if details vanish.</li>
+        <li><b>Invert</b> — for light artwork on a dark background.</li>
+        <li><b>Smoothing 0–3</b> — blurs the edge before tracing, which removes pixel stair-steps. 1 is a good
+        start for photos, 0 for crisp pixel art.</li>
+        <li><b>Detail (mm)</b> — simplification tolerance. 0.3 mm keeps curves smooth without thousands of points.</li>
+        <li><b>Min size (mm²)</b> — drops specks of noise smaller than this.</li>
+        <li><b>Width (mm)</b> — the finished size; the height follows the picture's aspect ratio.</li>
+        <li><b>Trace preview</b> draws red outlines over the image — adjust and repeat, then <b>Add to job</b>.</li>
+      </ol>
+      <p>The result is one vector containing every contour, so holes and islands are preserved. From there it
+      behaves like any drawn shape: centre it, add a profile, pocket it, or combine it with other vectors.</p>
+      <div class="tip"><b>Best results</b> come from bold silhouettes and high-contrast images. Very fine detail
+      traces into tiny loops that are too small for a 2 mm bit — raise <b>Min size</b> and <b>Detail</b> to thin
+      them out.</div>
+      <div class="warn"><b>Use images you have the right to use.</b> The tracer is a tool; the licence of the
+      photo or logo still applies to what you cut.</div>
+
+      <h3>Importing</h3>
+      <table>
+        <tr><th>Format</th><th>Supported</th><th>Notes</th></tr>
+        <tr><td>DXF</td><td>LINE, CIRCLE, ARC, LWPOLYLINE, 2D POLYLINE</td><td>Units read from <code>$INSUNITS</code>; loose lines are chained into loops. Bulges and splines are ignored.</td></tr>
+        <tr><td>SVG</td><td>path, rect, circle, ellipse, polygon, polyline, line</td><td>Sampled to polylines at 0.6&nbsp;mm and simplified; text and clipping paths are skipped.</td></tr>
+      </table>
+      <p>Imported geometry is moved into positive space with a 10&nbsp;mm margin, then the view fits it.</p>
+
+      <h3>Operations</h3>
+      <p>Add an operation with a vector selected, or with nothing selected to apply it to every vector.
+      Each operation has its own tool and depths; multiple operations run in the order shown.</p>
+
+      <h3>Preview and statistics</h3>
+      <ul>
+        <li><b>Red</b> — cutting moves; <b>dashed grey</b> — rapids; <b>amber</b> — plunges.</li>
+        <li><b>Simulate</b> animates the tool along the real move list, with a time estimate.</li>
+        <li>The status bar shows cut length, estimated time, move count and any warnings.</li>
+      </ul>
+    </section>
+
+    <!-- ============================================================ -->
+    <section class="doc" id="params">
+      <h2>Operation parameters <small>what each field does</small></h2>
+
+      <h3>Profile</h3>
+      <table>
+        <tr><th>Field</th><th>Meaning</th><th>Typical</th></tr>
+        <tr><td>Side</td><td>Outside keeps the part; Inside keeps a hole at its drawn size; On line cuts on the vector.</td><td>Outside</td></tr>
+        <tr><td>Depth</td><td>Total depth below Z0.</td><td>3&nbsp;mm</td></tr>
+        <tr><td>Stepdown</td><td>Material removed per pass; the last pass lands on Depth.</td><td>1&nbsp;mm</td></tr>
+        <tr><td>Dir</td><td>Reverses the cut direction (climb vs conventional).</td><td>Standard</td></tr>
+      </table>
+
+      <h3>Area clearance</h3>
+      <table>
+        <tr><th>Field</th><th>Meaning</th><th>Typical</th></tr>
+        <tr><td>Strategy</td><td>Offset = concentric rings from the wall inwards. Raster = zig-zag rows.</td><td>Offset</td></tr>
+        <tr><td>Stepover %</td><td>Spacing between passes, as a share of tool diameter.</td><td>40&nbsp;%</td></tr>
+        <tr><td>Raster angle</td><td>Row direction for the raster strategy.</td><td>0–45°</td></tr>
+        <tr><td>Finish</td><td>Adds a final wall pass (offset) or boundary contour (raster).</td><td>On</td></tr>
+      </table>
+
+      <h3>Tabs, ramping, dogbones and drilling</h3>
+      <table>
+        <tr><th>Option</th><th>What it does</th></tr>
+        <tr><td>Tabs</td><td>Leaves bridges at evenly spaced points around a profile so the part cannot come loose. Set count, width and height; only passes deeper than the tab height lift over them.</td></tr>
+        <tr><td>Ramp</td><td>Descends along the first cut instead of plunging straight down — easier on small bits. On by default; turn it off for a plain plunge.</td></tr>
+        <tr><td>Dogbone</td><td>Adds a tool-radius relief circle at each concave corner of an inside profile, so a square part can seat fully.</td></tr>
+        <tr><td>Drill op</td><td>Peck-drills the centre of every circular vector at the depth and peck you set. No pocketing needed for screw holes.</td></tr>
+        <tr><td>Arcs</td><td>Circular contours post as <code>G2</code>/<code>G3</code> with I/J instead of dozens of short lines.</td></tr>
+      </table>
+      <p><b>Tool changes:</b> when consecutive operations use a different bit, the post inserts a
+      <code>; &gt;&gt;&gt; TOOL CHANGE</code> marker. The sender pauses there, waits for you to fit the bit and
+      re-zero Z, then continues when you press <b>Resume</b>.</p>
+
+      <h3>Shared</h3>
+      <table>
+        <tr><th>Field</th><th>Meaning</th><th>Typical</th></tr>
+        <tr><td>Tool ⌀ / Type</td><td>Diameter drives every offset; flat/ball is recorded in the G-code comment.</td><td>2&nbsp;mm flat</td></tr>
+        <tr><td>Feed</td><td>Cutting feed, mm/min. Clamped to the Machine panel's max feed.</td><td>700</td></tr>
+        <tr><td>Plunge</td><td>Vertical entry feed. Keep it 20–25&nbsp;% of the cut feed.</td><td>150</td></tr>
+        <tr><td>Spindle</td><td>Sent as <code>M3 S</code> (rpm ÷ 10, capped at 1000) for GRBL; set the real speed on the dial.</td><td>10000</td></tr>
+      </table>
+    </section>
+
+    <!-- ============================================================ -->
+    <section class="doc" id="machine">
+      <h2>The machine side <small>connect, zero, send</small></h2>
+
+      <h3>Connecting</h3>
+      <p><b>Control → Connect…</b> asks the browser for a serial port at 115200 baud. If no port appears, close
+      Candle, unplug and replug the USB cable, then try again. <b>Demo machine</b> runs a built-in GRBL
+      emulator — useful for learning the panel or rehearsing a job.</p>
+
+      <h3>Position and jogging</h3>
+      <ul>
+        <li>The DRO shows <b>work position</b> (WPos) updated five times per second, plus feed, spindle and override.</li>
+        <li><b>Step</b> chooses 0.1, 1 or 10&nbsp;mm; <b>Jog feed</b> sets the speed.</li>
+        <li>Jogs use <code>$J=G91</code>, so they are incremental and can be cancelled by GRBL.</li>
+      </ul>
+
+      <h3>Zeroing and homing</h3>
+      <table>
+        <tr><th>Button</th><th>Sends</th><th>Effect</th></tr>
+        <tr><td>Home</td><td><code>$H</code></td><td>Runs the homing cycle on the limit switches.</td></tr>
+        <tr><td>Zero XY</td><td><code>G10 L20 P1 X0 Y0</code></td><td>Sets the G54 work origin to the current position.</td></tr>
+        <tr><td>Zero Z</td><td><code>G10 L20 P1 Z0</code></td><td>Makes the current height the stock surface.</td></tr>
+        <tr><td>Unlock</td><td><code>$X</code></td><td>Clears an alarm after you have fixed the cause.</td></tr>
+        <tr><td>Reset</td><td><code>Ctrl-X</code></td><td>Soft reset; clears buffers and stops motion.</td></tr>
+      </table>
+
+      <h3>Sending a job</h3>
+      <p><b>Send job</b> streams the current toolpaths, waiting for <code>ok</code> before each line and keeping a
+      few lines ahead. The bar shows lines acknowledged — the machine may still be moving after the last line is
+      acknowledged, so wait for <b>Idle</b> before touching anything.</p>
+      <ul>
+        <li><b>Pause</b> sends a feed hold (<code>!</code>); motion decelerates and stops.</li>
+        <li><b>Resume</b> sends <code>~</code>; the buffered moves continue.</li>
+        <li><b>Stop</b> sends a soft reset and clears the queue. The tool stops where it is — retract before
+        moving.</li>
+      </ul>
+
+      <h3>Start position</h3>
+      <p>Before the first plunge the post moves to the <b>job centre</b> at safe Z — the middle of everything
+      the job cuts. It is a parking move, so you can confirm the job sits where you expect before the bit
+      touches anything. Change it with <b>Start position</b> in the Machine panel: <b>Job centre</b> (default),
+      <b>First cut point</b>, or <b>Work origin (0,0)</b>.</p>
+
+      <h3>Overrides and console</h3>      <p>The feed override buttons send GRBL's real-time override bytes; the live value appears next to the DRO.
+      The console accepts any command: <code>$$</code> to list settings, <code>$H</code> to home,
+      <code>G0 X0 Y0</code> to move, <code>?</code> for status.</p>
+
+      <h3>Emergency stop</h3>
+      <p>The big red <b>E-STOP</b> button sits at the bottom-right of the app whenever a job could be running.
+      One press:</p>
+      <ul>
+        <li>throws away every queued line and stops the active job,</li>
+        <li>sends a soft reset (<code>Ctrl-X</code>) to GRBL,</li>
+        <li>leaves the controller idle — re-home or re-zero before the next cut.</li>
+      </ul>
+      <div class="warn"><b>It stops motion, not the spindle.</b> The 775 motor has its own switch. If the bit
+      is still spinning, turn the spindle off at the machine before reaching in.</div>
+      <p>Use it for a wrong Z, a broken bit, a clamp in the path or any noise you do not like. The panel's
+      <b>Stop</b> button does the same thing; the red button is simply always in reach.</p>
+
+      <div class="note"><b>One owner per port.</b> If Candle is open, the browser cannot open the port.
+      Close it first. After a browser refresh, reconnect — the port is released.</div>
+    </section>
+
+    <!-- ============================================================ -->
+    <section class="doc" id="feeds">
+      <h2>Feeds &amp; speeds <small>starting numbers for the 3018-MX3</small></h2>
+
+      <p>The spindle is a 775 DC motor at roughly 10,000&nbsp;rpm and is set by hand. Control the cut with feed
+      and depth of cut, not spindle speed.</p>
+
+      <table>
+        <tr><th>Material</th><th>Bit</th><th>Feed</th><th>Plunge</th><th>Depth/pass</th></tr>
+        <tr><td>Pine / cedar</td><td>2&nbsp;mm flat</td><td>700–800</td><td>150</td><td>1.0&nbsp;mm</td></tr>
+        <tr><td>Plywood / MDF</td><td>2&nbsp;mm flat</td><td>600–800</td><td>120–150</td><td>0.8–1.0&nbsp;mm</td></tr>
+        <tr><td>Hardwood</td><td>2&nbsp;mm flat</td><td>450–650</td><td>100</td><td>0.5&nbsp;mm</td></tr>
+        <tr><td>Acrylic</td><td>2&nbsp;mm single flute</td><td>400–600</td><td>100</td><td>0.4–0.6&nbsp;mm</td></tr>
+        <tr><td>Aluminium (light engraving)</td><td>2&nbsp;mm single flute</td><td>200–350</td><td>60</td><td>0.1–0.2&nbsp;mm</td></tr>
+      </table>
+
+      <h3>Chip load check</h3>
+      <p>Feed ÷ (rpm × flutes) gives millimetres per tooth. For a 2-flute bit at 10,000&nbsp;rpm:</p>
+      <pre>feed 700 mm/min ÷ (10000 × 2) = 0.035 mm/tooth   <span class="c">— healthy for a 2 mm bit in softwood</span></pre>
+      <p>If you see dust instead of chips, feed faster. If the bit squeals or burns, feed faster or take less depth.
+      Never fix a rubbing cut by slowing the feed further.</p>
+
+      <div class="warn"><b>Machine ceiling.</b> Stock GRBL caps each axis at 800&nbsp;mm/min
+      (<code>$110</code>/<code>$111</code>). The post clamps feeds to the value in the Machine panel and warns you.
+      If you raise the GRBL values, raise that field to match.</div>
+    </section>
+
+    <!-- ============================================================ -->
+    <section class="doc" id="safety">
+      <h2>Safety checklist <small>before, during, after</small></h2>
+
+      <h3>Before</h3>
+      <ul>
+        <li>Safety glasses on; hearing protection for long jobs; dust extraction or a mask for MDF.</li>
+        <li>Workpiece clamped in both axes. Test by hand — it must not move.</li>
+        <li>Bit tight in the collet, and the collet clean.</li>
+        <li>Z0 set on the stock surface, not the bed, unless you meant it.</li>
+        <li>Path previewed and G-code header checked; nothing outside the 300 × 180&nbsp;mm envelope.</li>
+        <li>Spindle cable and USB clear of the moving gantry.</li>
+      </ul>
+
+      <h3>During</h3>
+      <ul>
+        <li>Stay within reach of <b>E-STOP</b> and the spindle switch for the first minute.</li>
+        <li>Listen: a steady hum is right; squealing means rubbing, knocking means too deep.</li>
+        <li>Do not reach into the machine while the spindle is on, even when paused.</li>
+        <li>If anything looks wrong, press <b>E-STOP</b> first, then switch the spindle off.</li>
+      </ul>
+
+      <h3>After</h3>
+      <ul>
+        <li>Wait for <b>Idle</b>, then retract Z and home if you use homing.</li>
+        <li>Spindle off (<code>M5</code>), vacuum the chips, unclamp.</li>
+        <li>Inspect the part before removing clamps — once unclamped, a mistake cannot be re-cut in place.</li>
+      </ul>
+    </section>
+
+    <!-- ============================================================ -->
+    <section class="doc" id="selftest">
+      <h2>Self-test <small>run this first when the machine misbehaves</small></h2>
+
+      <p>Open <b>Control</b> and click <b>Self-test</b> in the panel header. It runs sixteen checks in order and
+      tells you which link in the chain is broken — browser, cable, firmware, settings, motors or spindle.</p>
+
+      <div class="note"><b>No connection needed to start.</b> Press <b>Run checks</b> even if the machine will not
+      connect: the first failure tells you where the problem is. The rest are marked “skipped”.</div>
+
+      <h3>What it checks</h3>
+      <table>
+        <tr><th>Check</th><th>What a failure usually means</th></tr>
+        <tr><td>Browser can talk to serial ports</td><td>Not Chrome/Edge — Web Serial is missing.</td></tr>
+        <tr><td>Page is a secure context</td><td>Blocked by the hosting page; open the file directly or use localhost.</td></tr>
+        <tr><td>Machine is connected</td><td>No port selected, port busy (Candle open), or a charge-only USB cable.</td></tr>
+        <tr><td>Controller answers status</td><td>Port open but GRBL silent — wrong baud, board needs a reset, bad cable.</td></tr>
+        <tr><td>Firmware identified</td><td>Very old firmware without <code>$I</code>; update to GRBL 1.1.</td></tr>
+        <tr><td>Settings can be read</td><td><code>$$</code> not answered — firmware or link problem.</td></tr>
+        <tr><td>Travel limits match</td><td><code>$130–$132</code> not 300 × 180 × 45 — wrong machine profile or settings.</td></tr>
+        <tr><td>Feed limits</td><td><code>$110/$111</code> below the app's Max feed — every feed is being clamped.</td></tr>
+        <tr><td>Spindle scale</td><td><code>$30</code> not 1000, so <code>S1000</code> is not full speed.</td></tr>
+        <tr><td>Homing configured</td><td>Homing off — zero manually, or enable it if switches work.</td></tr>
+        <tr><td>Soft limits</td><td>Off — the machine will not stop itself at the envelope.</td></tr>
+        <tr><td>No active alarm</td><td>Alarm state — fix the cause, move clear, then Unlock.</td></tr>
+        <tr><td>No stuck limit switch</td><td>A limit input is held — free the switch or check its wiring.</td></tr>
+        <tr><td>Motors move</td><td>No motion on a 1 mm jog — power, drivers, or an alarm.</td></tr>
+        <tr><td>Line streaming</td><td><code>ok</code> not returned — the sender/controller handshake is broken.</td></tr>
+        <tr><td>Spindle command</td><td><code>M3</code> sent but the spindle did not report — check its switch and wiring.</td></tr>
+      </table>
+
+      <h3>Reading the result</h3>
+      <ul>
+        <li><b>✓ pass</b> — that part of the chain works.</li>
+        <li><b>! warning</b> — it will cut, but a setting is off. The fix is printed under the result.</li>
+        <li><b>✕ fail</b> — this is why it will not work. Follow the fix line.</li>
+        <li><b>i note</b> — information only (for example, soft limits off).</li>
+        <li><b>– skipped</b> — depends on an earlier failure, or motion was declined.</li>
+      </ul>
+
+      <p><b>Copy report</b> puts every result, detail and fix on the clipboard — useful when asking for help.</p>
+
+      <div class="warn"><b>It moves the machine.</b> The jog check moves X by 1 mm and back, and the spindle
+      check sends <code>M3 S1000</code> for about a second. Keep the bit clear. If you decline the prompt, the
+      motion and spindle checks are skipped and everything else still runs.</div>
+
+      <p>If the self-test passes but the cut is still wrong, the problem is in the job, not the link — go to
+      <a href="#trouble">Troubleshooting</a> for setup, feeds and geometry.</p>
+    </section>
+
+    <!-- ============================================================ -->
+    <section class="doc" id="trouble">
+      <h2>Troubleshooting <small>symptom → cause → fix</small></h2>
+
+      <table>
+        <tr><th>Symptom</th><th>Likely cause</th><th>Fix</th></tr>
+        <tr><td>No serial port in the list</td><td>Cable is charge-only, port busy, or driver missing</td><td>Use a data cable; close Candle; check Device Manager for the CH340 port.</td></tr>
+        <tr><td>Connect fails with "Failed to open port"</td><td>Another program owns the port</td><td>Close Candle/UGS/bCNC, replug USB, reconnect.</td></tr>
+        <tr><td><code>ALARM:1</code> / <code>ALARM:2</code></td><td>Hard limit hit, or soft limit exceeded</td><td>Jog away from the switch, then <b>Unlock</b>; check the job fits the envelope.</td></tr>
+        <tr><td><code>error:9</code> or <code>error:15</code></td><td>Machine not homed or not unlocked</td><td>Home, or press <b>Unlock</b> if homing is disabled.</td></tr>
+        <tr><td>Job stops partway</td><td>GRBL error, USB dropout, or alarm</td><td>Read the console line, fix the cause, re-zero and restart from the beginning.</td></tr>
+        <tr><td>Cut is mirrored or rotated</td><td>Wrong origin corner or Y direction</td><td>Confirm the origin is bottom-left and Y+ points away from you.</td></tr>
+        <tr><td>Part is undersized</td><td>Tool diameter wrong in the operation</td><td>Measure the bit; update Tool ⌀. All offsets follow it.</td></tr>
+        <tr><td>Pocket floor has ridges</td><td>Stepover too large</td><td>Drop to 35–40&nbsp;%, and keep Finish on.</td></tr>
+        <tr><td>Burning / brown edges</td><td>Rubbing: feed too slow or bit dull</td><td>Increase feed 15&nbsp;%, reduce depth, or replace the bit.</td></tr>
+        <tr><td>Broken bit on entry</td><td>Plunge too fast or Z zero wrong</td><td>Plunge 100–150&nbsp;mm/min; re-check Z0.</td></tr>
+        <tr><td>Machine moves but nothing cuts</td><td>Z zero set too high</td><td>Re-touch Z; confirm the DRO reads 0 at the surface.</td></tr>
+        <tr><td>Cut is offset from the drawing</td><td>Zero set on a different corner than the drawing</td><td>Zero XY again at the corner the toolpath starts from.</td></tr>
+        <tr><td>Chatter / screaming</td><td>Too deep, too fast, or work holding loose</td><td>Halve depth, re-clamp, shorten the bit's stick-out.</td></tr>
+        <tr><td>E-stop pressed but the spindle keeps spinning</td><td>E-stop resets the controller; it does not cut spindle power</td><td>Switch the spindle off at the machine, then retract and re-zero.</td></tr>
+        <tr><td>“Scan installed fonts” shows nothing</td><td>No Local Font Access, or permission was denied</td><td>Allow font access in the address bar, use Chrome/Edge, or load a .ttf file.</td></tr>
+        <tr><td>Font file will not load</td><td>.woff2 or a protected/variable font</td><td>Use .ttf, .otf or .woff. Convert the file if needed.</td></tr>
+        <tr><td>Letters are too thin / fall apart</td><td>Small text with a large bit</td><td>Use a smaller bit, increase the height, or choose bold. Thin strokes need a 1&nbsp;mm or 1/16&nbsp;in bit.</td></tr>
+        <tr><td>Text lands in the wrong place</td><td>It is centred on the current view, clamped to the bed</td><td>Delete it, pan the view to where you want it, and add it again.</td></tr>
+      </table>
+    </section>
+
+    <!-- ============================================================ -->
+    <section class="doc" id="glossary">
+      <h2>Glossary</h2>
+      <table>
+        <tr><th>Term</th><th>Meaning</th></tr>
+        <tr><td>Contour</td><td>A closed loop of points in millimetres.</td></tr>
+        <tr><td>Profile</td><td>A cut that follows a contour, offset by the tool radius.</td></tr>
+        <tr><td>Area clearance / pocket</td><td>Removing all material inside a contour, leaving the wall and islands.</td></tr>
+        <tr><td>Stepdown</td><td>Depth removed per pass.</td></tr>
+        <tr><td>Stepover</td><td>Sideways spacing between pocket passes.</td></tr>
+        <tr><td>Rapid</td><td>Fast non-cutting move (<code>G0</code>), always above the work.</td></tr>
+        <tr><td>Plunge</td><td>Vertical entry into material (<code>G1 Z</code> at the plunge feed).</td></tr>
+        <tr><td>WPos / MPos</td><td>Work position (relative to your zero) / machine position (relative to homing).</td></tr>
+        <tr><td>G54</td><td>The work coordinate system the app uses for its zero offsets.</td></tr>
+        <tr><td>Feed hold</td><td><code>!</code> — GRBL decelerates and pauses, keeping its position.</td></tr>
+        <tr><td>Soft reset</td><td><code>Ctrl-X</code> — reboots the controller and clears buffers.</td></tr>
+      </table>
+    </section>
+
+    <!-- ============================================================ -->
+    <section class="doc" id="limits">
+      <h2>Limits &amp; FAQ</h2>
+
+      <h3>What the app deliberately does not do</h3>
+      <ul>
+        <li>No tabs, ramps or lead-ins — every pass plunges vertically.</li>
+        <li>No tool changes or tool library; one tool per operation.</li>
+        <li>No V-carving, 3D relief or tapered tools.</li>
+        <li>No stock-removal simulation; the preview shows the path, not the part.</li>
+        <li>No firmware flashing or SD-card jobs.</li>
+        <li>Text is single-line, outlines only — no font pairing, no kerning editor, no .woff2, and it cannot
+        be re-edited after it is added.</li>
+      </ul>
+
+      <h3>FAQ</h3>
+      <p><b>Can I use my own fonts?</b> Yes. Scan installed fonts in Chrome/Edge, or load a .ttf/.otf/.woff file
+      anywhere.</p>
+      <p><b>Does the E-stop cut power?</b> No. It stops motion and resets GRBL. The spindle has its own switch.</p>
+      <p><b>Can I use it with Firefox?</b> The design half, yes. The machine half needs Web Serial, which is
+      Chromium-only.</p>
+      <p><b>Does it work offline?</b> Yes — everything is local, including the polygon library. No network calls.</p>
+      <p><b>Where does my job go when I export?</b> Your browser's download folder, as a <code>.nc</code> text file.</p>
+      <p><b>Can I reopen an exported file?</b> Not yet; keep the app tab open, or re-import the vector and re-add
+      the operation. The operation settings are simple enough to re-enter.</p>
+      <p><b>How do I check the app itself?</b> Open <code>selftest.html</code>; it runs 26 geometry, G-code and
+      protocol checks with no hardware.</p>
+      <p><b>Where do I see the workflow?</b> <a href="tour.html">The animated walkthrough</a> runs the whole job
+      in about 35 seconds.</p>
+    </section>
+
+    <p id="noResults" class="empty-search">No sections match that search. Try “profile”, “zero”, “feed” or “alarm”.</p>
+  </main>
+</div>
+
+<footer class="foot">CNC Studio Lite · Genmitsu 3018-MX3 · GRBL 1.1 — local, offline, no account.</footer>
+
+<script>
+(function () {
+  "use strict";
+  const q = document.getElementById("q");
+  const sections = Array.from(document.querySelectorAll("section.doc"));
+  const noResults = document.getElementById("noResults");
+
+  function filter() {
+    const term = q.value.trim().toLowerCase();
+    let shown = 0;
+    for (const s of sections) {
+      const hit = !term || s.textContent.toLowerCase().indexOf(term) >= 0;
+      s.style.display = hit ? "" : "none";
+      if (hit) shown++;
+    }
+    noResults.style.display = shown ? "none" : "block";
+  }
+  q.addEventListener("input", filter);
+  q.addEventListener("keydown", e => { if (e.key === "Escape") { q.value = ""; filter(); q.blur(); } });
+  window.addEventListener("keydown", e => {
+    if (e.key === "/" && document.activeElement !== q) { e.preventDefault(); q.focus(); }
+  });
+  document.getElementById("print").addEventListener("click", () => window.print());
+
+  /* active section in the table of contents */
+  const links = Array.from(document.querySelectorAll("nav.toc a"));
+  const byId = {};
+  links.forEach(a => { byId[a.getAttribute("href").slice(1)] = a; });
+  const io = new IntersectionObserver(entries => {
+    entries.forEach(en => {
+      if (en.isIntersecting) {
+        links.forEach(a => a.classList.remove("on"));
+        const a = byId[en.target.id];
+        if (a) a.classList.add("on");
+      }
+    });
+  }, { rootMargin: "-70px 0px -70% 0px" });
+  sections.forEach(s => io.observe(s));
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1189 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CNC Studio Lite — workflow tour</title>
+<style>
+  :root {
+    --bg: #0e1620;
+    --panel: #ffffff;
+    --ink: #17202b;
+    --muted: #6a7685;
+    --line: #dde3ea;
+    --soft: #f6f8fa;
+    --accent: #2563eb;
+    --accent-soft: #e8efff;
+    --danger: #d64545;
+    --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background:
+      radial-gradient(1200px 600px at 20% -10%, #1d3049 0%, transparent 60%),
+      radial-gradient(900px 500px at 110% 10%, #1b2a3f 0%, transparent 55%),
+      var(--bg);
+    color: #e6edf5;
+    font: 14px/1.5 "Segoe UI", Inter, system-ui, sans-serif;
+    min-height: 100vh;
+    padding: 26px 20px 40px;
+  }
+  .wrap { max-width: 1240px; margin: 0 auto; }
+
+  .hero { display: flex; align-items: flex-end; gap: 24px; margin-bottom: 18px; }
+  .hero h1 { margin: 0 0 4px; font-size: 22px; letter-spacing: -0.015em; }
+  .hero p { margin: 0; color: #93a4b8; font-size: 13.5px; max-width: 640px; }
+  .hero .links { margin-left: auto; display: flex; gap: 8px; }
+  .hero a {
+    color: #cfe0f5; text-decoration: none; white-space: nowrap;
+    border: 1px solid #2c3f57; border-radius: 7px;
+    padding: 6px 11px; font-size: 12px; background: #152232;
+  }
+  .hero a:hover { background: #1b2c41; }
+
+  /* ---------- scaled app ---------- */
+  .screen-wrap {
+    position: relative;
+    margin: 0 auto;
+    overflow: hidden;
+    border-radius: 12px;
+    box-shadow: 0 30px 80px rgba(0,0,0,.45), 0 0 0 1px #26374b;
+    background: #eef1f5;
+  }
+  .screen {
+    position: relative;
+    width: 1200px;
+    height: 760px;
+    transform-origin: top left;
+    background: #eef1f5;
+    color: var(--ink);
+  }
+
+  /* top bar */
+  .tbar {
+    height: 56px; display: flex; align-items: center; gap: 14px;
+    padding: 0 16px; background: #fff; border-bottom: 1px solid var(--line);
+  }
+  .tbrand { display: flex; align-items: center; gap: 8px; font-weight: 650; font-size: 15px; }
+  .tbrand i { width: 9px; height: 9px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .tbrand em { font-style: normal; color: var(--muted); font-weight: 500; }
+  .tbtn {
+    border: 1px solid var(--line); background: #fff; color: var(--ink);
+    border-radius: 7px; padding: 6px 11px; font: 12.5px "Segoe UI", sans-serif;
+    transition: background .15s, border-color .15s, box-shadow .15s;
+  }
+  .tbtn.hot { background: var(--accent-soft); border-color: #9dbcff; box-shadow: 0 0 0 3px rgba(37,99,235,.15); }
+  .tbtn.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  .tspacer { flex: 1; }
+
+  /* layout */
+  .tmain { display: flex; height: 674px; }
+  .tleft, .tright { background: #fff; display: flex; flex-direction: column; }
+  .tleft { width: 240px; border-right: 1px solid var(--line); }
+  .tright { width: 340px; border-left: 1px solid var(--line); }
+  .tpanel { padding: 13px 14px; border-bottom: 1px solid var(--line); }
+  .tpanel h5 {
+    margin: 0 0 9px; font-size: 10.5px; letter-spacing: .08em;
+    text-transform: uppercase; color: var(--muted);
+  }
+  .ttool {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 8px 10px; margin-bottom: 5px; border-radius: 6px;
+    background: var(--soft); border: 1px solid transparent; font-size: 12.5px;
+  }
+  .ttool.active { background: var(--accent-soft); border-color: #b9ccf7; color: var(--accent); font-weight: 600; }
+  .ttool kbd {
+    font: 9.5px var(--mono); color: var(--muted); background: #fff;
+    border: 1px solid var(--line); border-radius: 4px; padding: 1px 4px;
+  }
+  .tvec {
+    display: flex; gap: 8px; align-items: center; padding: 7px 9px; border-radius: 6px;
+    font-size: 12.5px; background: var(--accent-soft); border: 1px solid #b9ccf7;
+    opacity: 0; transition: opacity .25s;
+  }
+  .tvec .dot { width: 7px; height: 7px; flex: 0 0 7px; border-radius: 2px; background: var(--accent); }
+  .tvec span.name { flex: 1; }
+  .tvec small { color: var(--muted); font-size: 10px; }
+
+  /* stage */
+  .tstage { position: relative; flex: 1; background: #eef1f5; overflow: hidden; }
+  #cv { display: block; width: 100%; height: 100%; }
+  .thud {
+    position: absolute; left: 12px; bottom: 12px;
+    background: rgba(23,32,43,.82); color: #e8edf4;
+    font: 10.5px var(--mono); padding: 4px 8px; border-radius: 5px;
+  }
+  .dimtag {
+    position: absolute; padding: 3px 7px; border-radius: 5px;
+    background: #17202b; color: #fff; font: 10.5px var(--mono);
+    opacity: 0; transition: opacity .3s;
+  }
+
+  /* right column */
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 9px; }
+  .tmini {
+    font-size: 12px; padding: 6px 8px; border-radius: 6px;
+    border: 1px solid var(--line); background: var(--soft); color: var(--ink);
+  }
+  .tmini.hot { background: var(--accent-soft); border-color: #9dbcff; }
+  .opcard {
+    border: 1px solid var(--line); border-radius: 8px; background: var(--soft);
+    padding: 8px 9px; margin-bottom: 7px; opacity: 0; transform: translateY(6px);
+    transition: opacity .3s, transform .3s;
+  }
+  .opcard.in { opacity: 1; transform: none; }
+  .ophead { display: flex; align-items: center; gap: 6px; }
+  .badge {
+    font-size: 9px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+    padding: 2px 6px; border-radius: 4px; background: #e6f0ff; color: #1e4fbf;
+  }
+  .opcard.pocket .badge { background: #eaf7ee; color: #1f7a3d; }
+  .opname { font-size: 12px; font-weight: 600; }
+  .opf {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 4px 8px; margin-top: 7px;
+    font-size: 9.5px; color: var(--muted);
+  }
+  .opf b {
+    display: block; margin-top: 1px; background: #fff; border: 1px solid var(--line);
+    border-radius: 4px; padding: 3px 5px; color: var(--ink);
+    font: 10px var(--mono); font-weight: 500;
+  }
+
+  .tstatus {
+    height: 30px; display: flex; align-items: center; padding: 0 14px;
+    background: #fff; border-top: 1px solid var(--line);
+    font: 11px var(--mono); color: var(--muted);
+  }
+  .tstatus b { color: #33465e; font-weight: 600; }
+
+  /* ---------- control drawer ---------- */
+  .drawer {
+    position: absolute; top: 56px; right: 0; bottom: 30px; width: 470px;
+    background: #fff; border-left: 1px solid var(--line);
+    box-shadow: -20px 0 50px rgba(15,25,40,.18);
+    transform: translateX(102%);
+    transition: transform .45s cubic-bezier(.2,.7,.2,1);
+    display: flex; flex-direction: column;
+    z-index: 6;
+  }
+  .drawer.open { transform: none; }
+  .dhead {
+    display: flex; align-items: center; gap: 10px; padding: 12px 14px;
+    border-bottom: 1px solid var(--line);
+  }
+  .dhead h4 { margin: 0; flex: 1; font-size: 13px; }
+  .pill {
+    font: 10px var(--mono); padding: 2px 8px; border-radius: 20px;
+    background: #eef1f5; color: var(--muted);
+  }
+  .pill.ok { background: #e7f6ec; color: #1f7a3d; }
+  .pill.run { background: #e8efff; color: #1d4ed8; }
+  .dbody { padding: 12px; display: grid; gap: 9px; overflow: hidden; }
+  .dblock { border: 1px solid var(--line); border-radius: 8px; padding: 9px 10px; }
+  .dblock h6 {
+    margin: 0 0 7px; font-size: 9.5px; letter-spacing: .07em;
+    text-transform: uppercase; color: var(--muted);
+  }
+  .drow { display: flex; gap: 5px; align-items: center; }
+  .dbtn {
+    border: 1px solid var(--line); background: #fff; color: var(--ink);
+    border-radius: 6px; padding: 5px 9px; font: 11.5px "Segoe UI", sans-serif;
+  }
+  .dbtn.sm { padding: 4px 7px; font-size: 11px; }
+  .dbtn.hot { background: var(--accent-soft); border-color: #9dbcff; }
+  .dbtn.go { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  .dbtn.stop { background: #dc2626; border-color: #dc2626; color: #fff; font-weight: 600; }
+  .dbtn:disabled { opacity: .45; }
+  .dro { display: flex; gap: 10px; align-items: baseline; font-family: var(--mono); }
+  .dro span { color: var(--muted); font-size: 10px; }
+  .dro b { font-size: 17px; font-weight: 600; min-width: 66px; text-align: right; font-variant-numeric: tabular-nums; }
+  .jog { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin-bottom: 6px; }
+  .jog .ja { display: flex; align-items: center; gap: 4px; }
+  .jog .ja span { color: var(--muted); font: 10px var(--mono); }
+  .prog { height: 7px; border-radius: 5px; background: #eef1f5; overflow: hidden; margin: 7px 0 4px; }
+  .prog i { display: block; height: 100%; width: 0; background: var(--accent); }
+  .dnote { color: var(--muted); font-size: 10px; }
+  .cons {
+    background: #0f1720; color: #cbd5e1; border-radius: 6px; padding: 6px 8px;
+    font: 9.5px/1.5 var(--mono); height: 62px; overflow: hidden; white-space: pre;
+  }
+
+  /* g-code modal */
+  .gmodal {
+    position: absolute; inset: 56px 0 30px 0; z-index: 8;
+    background: rgba(16,24,36,.45);
+    display: grid; place-items: center;
+    opacity: 0; pointer-events: none; transition: opacity .25s;
+  }
+  .gmodal.on { opacity: 1; }
+  .gbox {
+    width: 700px; height: 480px; background: #fff; border-radius: 10px;
+    box-shadow: 0 24px 60px rgba(15,25,40,.3); overflow: hidden;
+    display: flex; flex-direction: column;
+  }
+  .gbox header {
+    display: flex; align-items: center; gap: 8px; padding: 10px 13px;
+    border-bottom: 1px solid var(--line); font-size: 12px; font-weight: 600;
+  }
+  .gbox header span { margin-left: auto; font: 10px var(--mono); color: var(--muted); }
+  .gbody { flex: 1; overflow: hidden; background: #fbfcfe; padding: 10px 13px; font: 10px/1.55 var(--mono); color: #33465e; white-space: pre; }
+
+  /* confirm */
+  .confirm {
+    position: absolute; inset: 56px 0 30px 0; z-index: 12;
+    background: rgba(16,24,36,.35); display: grid; place-items: center;
+    opacity: 0; pointer-events: none; transition: opacity .2s;
+  }
+  .confirm.on { opacity: 1; }
+  .cbox {
+    width: 330px; background: #fff; border-radius: 10px; padding: 14px;
+    box-shadow: 0 18px 50px rgba(15,25,40,.3);
+  }
+  .cbox h6 { margin: 0 0 6px; font-size: 12.5px; }
+  .cbox p { margin: 0 0 12px; font-size: 11.5px; color: var(--muted); line-height: 1.5; }
+  .cbox .drow { justify-content: flex-end; }
+
+  /* toast */
+  .toast {
+    position: absolute; left: 50%; bottom: 46px; transform: translate(-50%, 8px);
+    background: #17202b; color: #fff; padding: 7px 13px; border-radius: 7px;
+    font-size: 11.5px; opacity: 0; transition: opacity .2s, transform .2s; z-index: 15;
+  }
+  .toast.on { opacity: 1; transform: translate(-50%, 0); }
+
+  /* cursor */
+  .cursor {
+    position: absolute; left: 0; top: 0; width: 20px; height: 26px;
+    z-index: 20; pointer-events: none; filter: drop-shadow(0 2px 3px rgba(0,0,0,.35));
+    will-change: transform;
+  }
+  .cursor.down { transform-origin: 4px 2px; }
+  .ripple {
+    position: absolute; width: 34px; height: 34px; margin: -17px 0 0 -17px;
+    border-radius: 50%; border: 2px solid rgba(37,99,235,.75);
+    background: rgba(37,99,235,.16);
+    z-index: 19; pointer-events: none; opacity: 0;
+  }
+
+  /* ---------- emergency stop (tour) ---------- */
+  .estop.mini {
+    position: absolute; right: 18px; bottom: 44px; z-index: 14;
+    width: 72px; height: 72px; border-radius: 50%;
+    border: 3px solid #fff;
+    background: radial-gradient(circle at 34% 28%, #f26363, #c81e1e 55%, #8c1111);
+    box-shadow: 0 8px 22px rgba(160,20,20,.45), 0 0 0 1px #8c1111;
+    color: #fff; display: grid; place-content: center; gap: 1px;
+    font: 800 12px "Segoe UI", sans-serif; letter-spacing: .05em;
+    padding: 0;
+  }
+  .estop.mini small { font-size: 6.5px; letter-spacing: .12em; opacity: .9; }
+  .estop.mini.hot { animation: epulse 1.1s infinite; }
+  .estop.mini.pressed { animation: eflash .55s ease-out; }
+  @keyframes epulse {
+    0%, 100% { box-shadow: 0 8px 22px rgba(160,20,20,.45), 0 0 0 0 rgba(220,38,38,.5); }
+    50% { box-shadow: 0 8px 26px rgba(160,20,20,.6), 0 0 0 10px rgba(220,38,38,0); }
+  }
+  @keyframes eflash {
+    0% { box-shadow: 0 0 0 0 rgba(255,255,255,.9); }
+    100% { box-shadow: 0 0 0 26px rgba(255,255,255,0); }
+  }
+
+  /* ---------- text dialog (tour) ---------- */
+  .tdialog {
+    position: absolute; inset: 56px 0 30px 0; z-index: 16;
+    background: rgba(16,24,36,.35);
+    display: grid; place-items: center;
+    opacity: 0; pointer-events: none; transition: opacity .2s;
+  }
+  .tdialog.on { opacity: 1; }
+  .tbox {
+    width: 430px; background: #fff; border-radius: 10px; padding: 14px;
+    box-shadow: 0 20px 50px rgba(15,25,40,.3);
+    display: grid; gap: 9px;
+  }
+  .tbox-h { display: flex; align-items: center; font-size: 12.5px; }
+  .tbox-h span { margin-left: auto; color: var(--muted); font-size: 11px; }
+  .tbox label { display: grid; gap: 3px; font-size: 10px; color: var(--muted); }
+  .tbox input, .tbox select {
+    font: 12px "Segoe UI", sans-serif; color: var(--ink);
+    border: 1px solid var(--line); border-radius: 5px; padding: 5px 7px;
+    background: #fff; width: 100%;
+  }
+  .tgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .tprev {
+    height: 54px; display: grid; place-items: center;
+    background: #fbfcfe; border: 1px solid var(--line); border-radius: 6px;
+    font: 700 24px "Segoe UI", sans-serif; letter-spacing: .12em; color: var(--ink);
+  }
+  .thint { font-size: 9.5px; color: var(--muted); }
+  .tbox .dbtn.go { justify-self: start; }
+
+  /* ---------- controls ---------- */
+  .controls {
+    display: flex; align-items: center; gap: 10px; margin-top: 14px;
+  }
+  .controls button {
+    border: 1px solid #2c3f57; background: #152232; color: #d7e3f2;
+    border-radius: 7px; padding: 7px 12px; font: 12px "Segoe UI", sans-serif;
+  }
+  .controls button:hover { background: #1b2c41; }
+  .controls input[type=range] { flex: 1; accent-color: #4f83ff; }
+  .controls .t { font: 11.5px var(--mono); color: #8ea2ba; min-width: 46px; text-align: right; }
+
+  .caption {
+    margin-top: 12px; min-height: 54px;
+    display: flex; gap: 12px; align-items: center;
+    background: rgba(21,34,50,.7); border: 1px solid #24374d;
+    border-radius: 10px; padding: 10px 14px;
+  }
+  .caption .num {
+    width: 26px; height: 26px; flex: 0 0 26px; border-radius: 50%;
+    display: grid; place-items: center; font: 12px var(--mono);
+    background: #2563eb; color: #fff;
+  }
+  .caption .txt { font-size: 13.5px; color: #dbe6f3; }
+  .caption .txt b { color: #fff; }
+
+  .legend {
+    display: flex; gap: 18px; margin-top: 12px; color: #7f93aa; font-size: 11.5px;
+    flex-wrap: wrap;
+  }
+  .legend i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; margin-right: 5px; vertical-align: middle; }
+
+  @media (max-width: 780px) {
+    body { padding: 16px 12px 30px; }
+    .hero { display: block; }
+    .hero .links { margin: 10px 0 0; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <div>
+      <h1>A part from start to finish</h1>
+      <p>The same job, end to end: draw the outline, generate the toolpath, then set zero and cut it on the 3018-MX3.</p>
+    </div>
+    <div class="links">
+      <a href="index.html">Open the app</a>
+      <a href="kb.html">Knowledge base</a>
+    </div>
+  </div>
+
+  <div class="screen-wrap" id="screenWrap">
+    <div class="screen" id="screen">
+      <!-- top bar -->
+      <div class="tbar">
+        <div class="tbrand"><i></i>CNC Studio <em>Lite</em></div>
+        <button class="tbtn">New</button>
+        <button class="tbtn">Import DXF / SVG</button>
+        <div class="tspacer"></div>
+        <button class="tbtn" id="bFit">Fit</button>
+        <button class="tbtn">Simulate</button>
+        <button class="tbtn" id="bControl">Control</button>
+        <button class="tbtn" id="bGcode">G-code</button>
+        <button class="tbtn primary" id="bExport">Export G-code</button>
+      </div>
+
+      <div class="tmain">
+        <aside class="tleft">
+          <div class="tpanel">
+            <h5>Draw</h5>
+            <div class="ttool">Select <kbd>V</kbd></div>
+            <div class="ttool" id="toolRect">Rectangle <kbd>R</kbd></div>
+            <div class="ttool">Circle <kbd>C</kbd></div>
+            <div class="ttool">Polygon <kbd>P</kbd></div>
+            <div class="ttool">Polyline <kbd>L</kbd></div>
+            <div class="ttool" id="tTextTool">Text… <kbd>T</kbd></div>
+          </div>
+          <div class="tpanel">
+            <h5>Vectors <small style="font-weight:400">1</small></h5>
+            <div class="tvec" id="vecItem"><span class="dot"></span><span class="name">Rectangle 0</span><small>1c</small></div>
+          </div>
+        </aside>
+
+        <section class="tstage">
+          <canvas id="cv"></canvas>
+          <div class="thud" id="hud">X 0.00&nbsp;&nbsp;Y 0.00</div>
+          <div class="dimtag" id="dim">140 × 90 mm</div>
+        </section>
+
+        <aside class="tright">
+          <div class="tpanel">
+            <h5>Operations</h5>
+            <div class="row2">
+              <button class="tmini" id="bProfile">+ Profile</button>
+              <button class="tmini" id="bPocket">+ Area clearance</button>
+            </div>
+
+            <div class="opcard" id="cardProfile">
+              <div class="ophead"><span class="badge">Profile</span><span class="opname">Profile 1</span></div>
+              <div class="opf">
+                <div>Tool ⌀<b>2 mm</b></div><div>Depth<b>3 mm</b></div>
+                <div>Feed<b>700</b></div><div>Side<b>Outside</b></div>
+              </div>
+            </div>
+
+            <div class="opcard pocket" id="cardPocket">
+              <div class="ophead"><span class="badge">Area clearance</span><span class="opname">Pocket 1</span></div>
+              <div class="opf">
+                <div>Tool ⌀<b>2 mm</b></div><div>Depth<b>3 mm</b></div>
+                <div>Stepover<b>40 %</b></div><div>Strategy<b>Offset</b></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="tpanel">
+            <h5>Machine</h5>
+            <div class="opf" style="margin-top:0">
+              <div>Safe Z<b>5</b></div><div>Clearance<b>1</b></div>
+              <div>Max feed<b>800</b></div><div>Dwell<b>2 s</b></div>
+            </div>
+            <p style="margin:9px 0 0;font-size:10.5px;color:var(--muted)">Genmitsu 3018-MX3 · 300 × 180 × 45 mm · GRBL 1.1</p>
+          </div>
+        </aside>
+      </div>
+
+      <div class="tstatus"><span id="statusText">No toolpaths</span></div>
+
+      <!-- control drawer -->
+      <div class="drawer" id="drawer">
+        <div class="dhead">
+          <h4>Machine control</h4>
+          <span class="pill" id="pill">Disconnected</span>
+        </div>
+        <div class="dbody">
+          <div class="dblock">
+            <h6>Connection</h6>
+            <div class="drow">
+              <button class="dbtn" id="bConnect">Connect…</button>
+              <button class="dbtn" id="bDemo">Demo machine</button>
+            </div>
+            <div class="dnote" id="connNote" style="margin-top:6px">Grbl 1.1h · 115200 baud</div>
+          </div>
+
+          <div class="dblock">
+            <h6>Work position</h6>
+            <div class="dro">
+              <span>X</span><b id="dx">0.000</b>
+              <span>Y</span><b id="dy">0.000</b>
+              <span>Z</span><b id="dz">0.000</b>
+            </div>
+          </div>
+
+          <div class="dblock">
+            <h6>Jog · 10 mm step</h6>
+            <div class="jog">
+              <div class="ja"><span>X</span><button class="dbtn sm" id="jx-">−</button><button class="dbtn sm" id="jx+">+</button></div>
+              <div class="ja"><span>Y</span><button class="dbtn sm" id="jy-">−</button><button class="dbtn sm" id="jy+">+</button></div>
+              <div class="ja"><span>Z</span><button class="dbtn sm" id="jz-">−</button><button class="dbtn sm" id="jz+">+</button></div>
+            </div>
+            <div class="drow">
+              <button class="dbtn sm" id="bHome">Home</button>
+              <button class="dbtn sm" id="bZero">Zero XY</button>
+              <button class="dbtn sm" id="bZeroZ">Zero Z</button>
+            </div>
+          </div>
+
+          <div class="dblock">
+            <h6>Program</h6>
+            <div class="drow">
+              <button class="dbtn go" id="bSend">Send job</button>
+              <button class="dbtn sm">Pause</button>
+              <button class="dbtn sm">Resume</button>
+              <button class="dbtn stop sm">Stop</button>
+            </div>
+            <div class="prog"><i id="bar"></i></div>
+            <div class="dnote" id="progText">No job</div>
+          </div>
+
+          <div class="dblock">
+            <h6>Console</h6>
+            <div class="cons" id="cons">$H
+ok
+</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- g-code modal -->
+      <div class="gmodal" id="gmodal">
+        <div class="gbox">
+          <header>G-code <span>525 lines · 25,160 mm · 38s</span></header>
+          <div class="gbody" id="gbody"></div>
+        </div>
+      </div>
+
+      <!-- confirm -->
+      <div class="confirm" id="confirm">
+        <div class="cbox">
+          <h6>Send 687 lines to the machine?</h6>
+          <p>Check: bit clear, Z0 set, work origin correct.</p>
+          <div class="drow">
+            <button class="dbtn">Cancel</button>
+            <button class="dbtn go" id="bOk">Send</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="toast" id="toast">G-code exported · part-20261207-1432.nc</div>
+
+      <button class="estop mini" id="tEstop" title="Emergency stop">
+        <span>E-STOP</span><small>STOP MOTION</small>
+      </button>
+
+      <div class="tdialog" id="tdialog">
+        <div class="tbox">
+          <div class="tbox-h"><b>Add text to the job</b><span>Close</span></div>
+          <label>Text
+            <input id="tTextInput" value="" readonly>
+          </label>
+          <div class="tgrid">
+            <label>Font
+              <select><option>Arial</option><option>Georgia</option><option>Roboto</option></select>
+            </label>
+            <label>Style
+              <select><option>Bold</option><option>Regular</option></select>
+            </label>
+            <label>Height (mm)
+              <input value="30" readonly>
+            </label>
+            <label>Tracking (mm)
+              <input value="0" readonly>
+            </label>
+          </div>
+          <div class="tprev" id="tPrev">SIGN</div>
+          <div class="thint">214 font families installed</div>
+          <button class="dbtn go" id="tAdd">Add to job</button>
+        </div>
+      </div>
+
+      <svg class="cursor" id="cursor" viewBox="0 0 20 26" aria-hidden="true">
+        <path d="M2 2 L2 20 L7.2 15.4 L10.6 23 L13.6 21.6 L10.3 14.2 L17 13.6 Z"
+              fill="#fff" stroke="#17202b" stroke-width="1.4" stroke-linejoin="round"/>
+      </svg>
+      <div class="ripple" id="ripple"></div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button id="btnPlay">Pause</button>
+    <button id="btnReplay">Replay</button>
+    <input type="range" id="scrub" min="0" max="1000" value="0" aria-label="Timeline">
+    <span class="t" id="clock">0:00</span>
+    <button id="btnSpeed">1×</button>
+  </div>
+
+  <div class="caption">
+    <div class="num" id="capNum">1</div>
+    <div class="txt" id="capText"><b>Draw the outline.</b> Pick the rectangle tool and drag on the stock.</div>
+  </div>
+
+  <div class="legend">
+    <span><i style="background:#dc2626"></i>cut moves</span>
+    <span><i style="background:#e79a9a"></i>pocket passes</span>
+    <span><i style="background:#2563eb"></i>tool position</span>
+    <span><i style="background:#9aa7b6"></i>work area 300 × 180 mm</span>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  const DUR = 46;
+  const app = document.getElementById("app") || document.getElementById("screen");
+  const screen = document.getElementById("screen");
+  const wrap = document.getElementById("screenWrap");
+  const cv = document.getElementById("cv");
+  const ctx = cv.getContext("2d");
+
+  const $ = id => document.getElementById(id);
+
+  /* ------------------------------------------------------------------ */
+  /* scaling                                                             */
+  /* ------------------------------------------------------------------ */
+
+  let scale = 1;
+  function fitScale() {
+    const maxW = Math.max(320, wrap.parentElement.clientWidth - 2);
+    const availH = Math.max(360, window.innerHeight - 250);
+    scale = Math.min(1, maxW / 1200, availH / 760);
+    screen.style.transform = "scale(" + scale + ")";
+    wrap.style.width = Math.round(1200 * scale) + "px";
+    wrap.style.height = Math.round(760 * scale) + "px";
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* geometry (work coordinates, mm)                                     */
+  /* ------------------------------------------------------------------ */
+
+  const SHAPE = { x: 60, y: 30, w: 140, h: 90 };
+  const TOOL_R = 1;        // 2 mm bit
+  const STEP = 0.8;        // 40 % stepover
+
+  function grow(r, d) { return { x: r.x - d, y: r.y - d, w: r.w + 2 * d, h: r.h + 2 * d }; }
+
+  const profile = grow(SHAPE, TOOL_R);
+  const rings = [];
+  let rr = grow(SHAPE, -TOOL_R);
+  let guard = 0;
+  while (rr.w > 1 && rr.h > 1 && guard++ < 200) {
+    rings.push(rr);
+    rr = grow(rr, -STEP);
+  }
+
+  const rectPts = r => [[r.x, r.y], [r.x + r.w, r.y], [r.x + r.w, r.y + r.h], [r.x, r.y + r.h]];
+
+  /* the job toolpath: profile loop, then pocket loops */
+  const loops = [rectPts(profile)].concat(rings.map(rectPts));
+  const segs = [];
+  let total = 0;
+  for (const loop of loops) {
+    for (let i = 0; i < loop.length; i++) {
+      const a = loop[i], b = loop[(i + 1) % loop.length];
+      const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      segs.push({ a, b, len, t0: total });
+      total += len;
+    }
+    total += 3;   // small retract between loops
+  }
+
+  function pointAt(frac) {
+    const d = Math.max(0, Math.min(1, frac)) * total;
+    for (const s of segs) {
+      if (d <= s.t0 + s.len) {
+        const k = s.len ? (d - s.t0) / s.len : 0;
+        return { x: s.a[0] + (s.b[0] - s.a[0]) * k, y: s.a[1] + (s.b[1] - s.a[1]) * k };
+      }
+    }
+    return { x: segs[segs.length - 1].b[0], y: segs[segs.length - 1].b[1] };
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* timeline                                                            */
+  /* ------------------------------------------------------------------ */
+
+  const T = {
+    toolRect: 1.4,
+    dragStart: 1.7, dragEnd: 2.7,
+    textTool: 3.9, textOpen: 3.8, typeStart: 4.6, typeEnd: 5.6,
+    addText: 6.5, textOn: 6.7,
+    profileClick: 7.6, profileOn: 7.8,
+    pocketClick: 9.2, pocketOn: 9.4,
+    gcodeClick: 11.4, gcodeOn: 11.5, gcodeOff: 13.2,
+    exportClick: 14.0, toastOn: 14.1, toastOff: 16.2,
+    controlClick: 16.4, drawer: 16.4,
+    connectClick: 18.2, connected: 18.5,
+    jog1: 19.2, jog2: 19.7, jog3: 20.2,
+    zeroClick: 20.9, zeroed: 21.1,
+    sendClick: 22.3, confirmOn: 22.4, okClick: 23.4, running: 23.6,
+    done: 35.0,
+    estopRun: 38.6, estopClick: 41.2
+  };
+
+  const CAPS = [
+    [0, 3.5, 1, "<b>Draw the outline.</b> Pick the rectangle tool and drag on the stock."],
+    [3.5, 7.4, 2, "<b>Add text.</b> Any installed font becomes closed outlines — same profile, same pocket."],
+    [7.4, 9.2, 3, "<b>Add a profile.</b> Tool-radius offset, a ramped entry and holding tabs keep the part in place."],
+    [9.2, 11.2, 4, "<b>Add area clearance.</b> Concentric passes clear the inside at 40 % stepover."],
+    [11.2, 13.9, 5, "<b>Check the G-code.</b> Every move, feed and depth is listed before it goes anywhere."],
+    [13.9, 16.6, 6, "<b>Export.</b> The file is plain GRBL, ready for any sender."],
+    [16.6, 19.4, 7, "<b>Connect.</b> The control panel talks to the same machine over USB."],
+    [19.4, 22.2, 8, "<b>Jog to the corner.</b> Zero XY so the work origin matches the drawing."],
+    [22.2, 24.3, 9, "<b>Send the job.</b> Confirm the setup, then the sender streams one line at a time."],
+    [24.3, 35.2, 10, "<b>It cuts.</b> The DRO follows the tool; Pause holds the feed, Stop resets."],
+    [35.2, 38.8, 11, "<b>Done.</b> Retract, power down, and inspect the part before unclamping."],
+    [38.8, DUR + 1, 12, "<b>E-STOP.</b> One press clears the queue and resets the controller — motion stops instantly."]
+  ];
+
+  /* cursor keyframes, in app coordinates */
+  let KEYS = [];
+  function buildKeys() {
+    const ar = screen.getBoundingClientRect();
+    const pt = el => {
+      const r = el.getBoundingClientRect();
+      return {
+        x: (r.left + r.width / 2 - ar.left) / scale,
+        y: (r.top + r.height / 2 - ar.top) / scale
+      };
+    };
+    const stage = cv.getBoundingClientRect();
+    const w2s = (x, y) => ({
+      x: 240 + OX + x * S,
+      y: 56 + OY - y * S
+    });
+
+    const start = w2s(10, 10);
+    KEYS = [
+      { t: 0.0, x: start.x, y: start.y },
+      { t: 0.9, ...pt($("toolRect")) },
+      { t: 1.5, ...pt($("toolRect")) },
+      { t: 1.8, ...w2s(SHAPE.x, SHAPE.y) },
+      { t: 2.6, ...w2s(SHAPE.x + SHAPE.w, SHAPE.y + SHAPE.h) },
+      { t: 3.4, ...pt($("tTextTool")) },
+      { t: 4.0, ...pt($("tTextTool")) },
+      { t: 4.9, ...pt($("tTextInput")) },
+      { t: 5.9, ...pt($("tAdd")) },
+      { t: 6.6, ...pt($("tAdd")) },
+      { t: 7.2, ...pt($("bProfile")) },
+      { t: 7.7, ...pt($("bProfile")) },
+      { t: 8.8, ...pt($("bPocket")) },
+      { t: 9.3, ...pt($("bPocket")) },
+      { t: 11.0, ...pt($("bGcode")) },
+      { t: 11.5, ...pt($("bGcode")) },
+      { t: 13.4, ...pt($("bExport")) },
+      { t: 14.0, ...pt($("bExport")) },
+      { t: 16.2, ...pt($("bControl")) },
+      { t: 16.7, ...pt($("bControl")) },
+      { t: 18.0, ...pt($("bConnect")) },
+      { t: 18.5, ...pt($("bConnect")) },
+      { t: 19.2, ...pt($("jx+")) },
+      { t: 19.8, ...pt($("jx+")) },
+      { t: 20.3, ...pt($("jy+")) },
+      { t: 20.8, ...pt($("bZero")) },
+      { t: 21.1, ...pt($("bZero")) },
+      { t: 21.9, ...pt($("bSend")) },
+      { t: 22.4, ...pt($("bSend")) },
+      { t: 23.0, ...pt($("bOk")) },
+      { t: 23.5, ...pt($("bOk")) },
+      { t: 24.6, x: 620, y: 520 },
+      { t: 38.0, x: 620, y: 520 },
+      { t: 39.6, ...pt($("tEstop")) },
+      { t: 41.0, ...pt($("tEstop")) },
+      { t: 41.6, ...pt($("tEstop")) },
+      { t: 43.0, x: 520, y: 560 }
+    ];
+  }
+
+  const CLICKS = [
+    T.toolRect, T.dragStart, T.textTool, T.addText, T.profileClick, T.pocketClick,
+    T.gcodeClick, T.exportClick, T.controlClick, T.connectClick, T.jog1, T.jog2, T.jog3,
+    T.zeroClick, T.sendClick, T.okClick, T.estopClick
+  ];
+
+  function ease(x) { return x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2; }
+  const clamp01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
+  const smooth = (t, a, b) => clamp01((t - a) / (b - a));
+
+  function cursorAt(t) {
+    if (!KEYS.length) return { x: 0, y: 0 };
+    if (t <= KEYS[0].t) return KEYS[0];
+    for (let i = 0; i < KEYS.length - 1; i++) {
+      const a = KEYS[i], b = KEYS[i + 1];
+      if (t >= a.t && t <= b.t) {
+        const k = ease(clamp01((t - a.t) / Math.max(0.001, b.t - a.t)));
+        return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k };
+      }
+    }
+    return KEYS[KEYS.length - 1];
+  }
+
+  function lastClick(t) {
+    let best = -1;
+    for (const c of CLICKS) if (t >= c) best = Math.max(best, c);
+    if (best < 0 || t - best > 0.4) return null;
+    return { age: t - best, t: best };
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* canvas                                                              */
+  /* ------------------------------------------------------------------ */
+
+  const CW = 620, CH = 674;
+  function sizeCanvas() {
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    cv.width = CW * dpr;
+    cv.height = CH * dpr;
+    cv.style.width = CW + "px";
+    cv.style.height = CH + "px";
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  const PAD = 42;
+  const S = Math.min((CW - PAD * 2) / 300, (CH - PAD * 2) / 180);
+  const OX = (CW - 300 * S) / 2;
+  const OY = (CH + 180 * S) / 2;
+  const X = x => OX + x * S;
+  const Y = y => OY - y * S;
+
+  function drawGrid() {
+    ctx.clearRect(0, 0, CW, CH);
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = "#e3e8ef";
+    ctx.beginPath();
+    for (let x = 0; x <= 300; x += 10) {
+      const sx = Math.round(X(x)) + 0.5;
+      ctx.moveTo(sx, Y(180)); ctx.lineTo(sx, Y(0));
+    }
+    for (let y = 0; y <= 180; y += 10) {
+      const sy = Math.round(Y(y)) + 0.5;
+      ctx.moveTo(X(0), sy); ctx.lineTo(X(300), sy);
+    }
+    ctx.stroke();
+
+    ctx.save();
+    ctx.setLineDash([5, 5]);
+    ctx.strokeStyle = "#b9c2ce";
+    ctx.strokeRect(X(0), Y(180), 300 * S, 180 * S);
+    ctx.restore();
+
+    ctx.strokeStyle = "#aab4c2";
+    ctx.beginPath();
+    ctx.moveTo(X(0), Y(180)); ctx.lineTo(X(0), Y(0));
+    ctx.moveTo(X(0), Y(0)); ctx.lineTo(X(300), Y(0));
+    ctx.stroke();
+  }
+
+  function loopAt(r, frac, color, width) {
+    const pts = rectPts(r);
+    const per = 2 * (r.w + r.h);
+    let d = per * clamp01(frac);
+    ctx.beginPath();
+    ctx.moveTo(X(pts[0][0]), Y(pts[0][1]));
+    for (let i = 0; i < 4 && d > 0; i++) {
+      const a = pts[i], b = pts[(i + 1) % 4];
+      const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      const k = Math.min(1, d / len);
+      ctx.lineTo(X(a[0] + (b[0] - a[0]) * k), Y(a[1] + (b[1] - a[1]) * k));
+      d -= len;
+    }
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width || 1.6;
+    ctx.stroke();
+  }
+
+  function drawStage(t) {
+    drawGrid();
+
+    /* the drawn outline (grows during the drag) */
+    if (t >= T.dragStart) {
+      const p = smooth(t, T.dragStart, T.dragEnd);
+      const w = SHAPE.w * p, h = SHAPE.h * p;
+      ctx.beginPath();
+      ctx.rect(X(SHAPE.x), Y(SHAPE.y + h), w * S, h * S);
+      ctx.fillStyle = "rgba(37,99,235,0.09)";
+      ctx.fill();
+      ctx.strokeStyle = "#1d4ed8";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+
+    /* profile */
+    if (t >= T.profileOn) loopAt(profile, smooth(t, T.profileOn, T.profileOn + 1.0), "#dc2626", 2);
+
+    /* pocket rings */
+    if (t >= T.pocketOn) {
+      const base = smooth(t, T.pocketOn, T.pocketOn + 1.1);
+      rings.forEach((r, i) => {
+        const a = clamp01(base * (rings.length + 2) - i);
+        if (a > 0) loopAt(r, a, "rgba(220,38,38,0.55)", 1.3);
+      });
+    }
+
+    /* text outlines (added as a vector) */
+    if (t >= T.textOn) {
+      const a = smooth(t, T.textOn, T.textOn + 0.5);
+      ctx.save();
+      ctx.globalAlpha = a;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      const cx = X(SHAPE.x + SHAPE.w / 2);
+      const cy = Y(SHAPE.y + SHAPE.h / 2);
+      ctx.font = "700 " + (26 * S) + "px 'Segoe UI', Arial, sans-serif";
+      ctx.fillStyle = "rgba(37,99,235,0.12)";
+      ctx.fillText("SIGN", cx, cy);
+      ctx.strokeStyle = "#1d4ed8";
+      ctx.lineWidth = 1.4;
+      ctx.strokeText("SIGN", cx, cy);
+      if (t >= T.profileOn) {
+        ctx.font = "700 " + (29.5 * S) + "px 'Segoe UI', Arial, sans-serif";
+        ctx.strokeStyle = "rgba(220,38,38,0.8)";
+        ctx.lineWidth = 1.3;
+        ctx.strokeText("SIGN", cx, cy);
+      }
+      ctx.restore();
+    }
+
+    /* tool during the job */
+    if (t >= T.running) {
+      const p = t >= T.estopRun ? estopP(t) : clamp01((t - T.running) / (T.done - T.running));
+      const pt = pointAt(p);
+
+      ctx.beginPath();
+      ctx.arc(X(pt.x), Y(pt.y), 5, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(37,99,235,0.22)";
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(X(pt.x), Y(pt.y), 2.6, 0, Math.PI * 2);
+      ctx.fillStyle = "#2563eb";
+      ctx.fill();
+    }
+
+    /* cursor HUD coordinates */
+    const c = cursorAt(t);
+    const inside = c.x >= 240 && c.x <= 860 && c.y >= 56 && c.y <= 730;
+    const wx = (c.x - 240 - OX) / S;
+    const wy = (OY - (c.y - 56)) / S;
+    $("hud").textContent = inside && wx >= 0 && wx <= 300 && wy >= 0 && wy <= 180
+      ? "X " + wx.toFixed(2) + String.fromCharCode(160, 160) + "Y " + wy.toFixed(2)
+      : "X —" + String.fromCharCode(160, 160) + "Y —";
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* UI state                                                            */
+  /* ------------------------------------------------------------------ */
+
+  const jobP = t => clamp01((t - T.running) / (T.done - T.running));
+
+  function estopP(t) {
+    if (t < T.estopRun) return 0;
+    if (t < T.estopClick) return clamp01((t - T.estopRun) / (T.estopClick - T.estopRun)) * 0.35;
+    return 0.35;
+  }
+
+  function positionDimTag() {
+    const el = $("dim");
+    el.style.left = (X(SHAPE.x + SHAPE.w / 2) - 46) + "px";
+    el.style.top = (Y(SHAPE.y) + 8) + "px";
+  }
+
+  function ui(t) {
+    /* highlight the control being used */
+    $("toolRect").classList.toggle("active", t >= T.toolRect && t < T.profileClick);
+    $("bProfile").classList.toggle("hot", t >= T.profileClick - 0.3 && t < T.pocketClick);
+    $("bPocket").classList.toggle("hot", t >= T.pocketClick - 0.3 && t < T.gcodeClick - 0.5);
+    $("bGcode").classList.toggle("hot", t >= T.gcodeClick - 0.4 && t < T.exportClick);
+    $("bExport").classList.toggle("hot", t >= T.exportClick - 0.4 && t < T.drawer);
+    $("bControl").classList.toggle("hot", t >= T.drawer - 0.6 && t < T.connected);
+
+    $("vecItem").style.opacity = t >= T.dragEnd - 0.2 ? 1 : 0;
+    $("cardProfile").classList.toggle("in", t >= T.profileOn);
+    $("cardPocket").classList.toggle("in", t >= T.pocketOn);
+    $("dim").style.opacity = (t >= T.dragEnd && t < T.gcodeClick) ? 1 : 0;
+
+    /* g-code modal */
+    $("gmodal").classList.toggle("on", t >= T.gcodeOn && t < T.gcodeOff);
+    /* export toast */
+    $("toast").classList.toggle("on", t >= T.toastOn && t < T.toastOff);
+
+    /* drawer */
+    $("drawer").classList.toggle("open", t >= T.drawer);
+
+    /* text dialog */
+    const textOpen = t >= T.textOpen && t < T.addText + 0.25;
+    $("tdialog").classList.toggle("on", textOpen);
+    const typed = Math.floor(clamp01((t - T.typeStart) / (T.typeEnd - T.typeStart)) * 4);
+    const word = "SIGN".slice(0, typed);
+    if ($("tTextInput").value !== word) $("tTextInput").value = word;
+    if ($("tPrev").textContent !== (word || "SIGN")) $("tPrev").textContent = word || "SIGN";
+
+    /* connection */
+    const connected = t >= T.connected;
+    const demo = t >= T.estopRun;
+    const finished = t >= T.done && !demo;
+    const running = (t >= T.running && t < T.done) || (demo && t < T.estopClick);
+    const pill = $("pill");
+
+    if (demo && t >= T.estopClick && t < T.estopClick + 1.2) {
+      pill.textContent = "Reset";
+      pill.className = "pill hold";
+    } else if (demo && t >= T.estopClick) {
+      pill.textContent = "Idle";
+      pill.className = "pill ok";
+    } else if (running) {
+      pill.textContent = "Run";
+      pill.className = "pill run";
+    } else if (finished) {
+      pill.textContent = "Idle";
+      pill.className = "pill ok";
+    } else if (connected) {
+      pill.textContent = "Connected";
+      pill.className = "pill ok";
+    } else {
+      pill.textContent = "Disconnected";
+      pill.className = "pill";
+    }
+
+    const es = $("tEstop");
+    es.classList.toggle("hot", running);
+    es.classList.toggle("pressed", t >= T.estopClick && t < T.estopClick + 0.55);
+
+    $("bConnect").classList.toggle("hot", t >= T.connectClick - 0.4 && t < T.connected);
+    $("bSend").classList.toggle("hot", t >= T.sendClick - 0.3 && t < T.confirmOn);
+    $("bZero").classList.toggle("hot", t >= T.zeroClick - 0.3 && t < T.zeroed);
+    $("bConnect").disabled = connected;
+    $("bDemo").disabled = connected;
+    $("bSend").disabled = running;
+
+    /* DRO */
+    let x = 0, y = 0, z = 0;
+    if (connected) {
+      if (t >= T.jog1) x += 10;
+      if (t >= T.jog2) x += 10;
+      if (t >= T.jog3) y += 10;
+      if (t >= T.zeroed) { x = 0; y = 0; }
+      if (t >= T.running) {
+        const p = demo ? estopP(t) : jobP(t);
+        const pt = pointAt(p);
+        x = pt.x - SHAPE.x;
+        y = pt.y - SHAPE.y;
+        z = (finished) ? 0 : -2;
+      }
+    }
+    $("dx").textContent = x.toFixed(3);
+    $("dy").textContent = y.toFixed(3);
+    $("dz").textContent = z.toFixed(3);
+
+    /* progress */
+    const p = demo ? estopP(t) : (t >= T.running ? jobP(t) : 0);
+    $("bar").style.width = Math.round(p * 100) + "%";
+    if (demo && t >= T.estopClick) {
+      $("progText").textContent = "Stopped · " + Math.round(p * 687) + " / 687 lines · " + Math.round(p * 100) + "%";
+    } else if (t < T.running) {
+      $("progText").textContent = connected ? "Ready" : "No job";
+    } else if (finished) {
+      $("progText").textContent = "Done · 687 / 687 lines · 100% · 1:12";
+    } else {
+      $("progText").textContent = "Running · " + Math.round(p * 687) + " / 687 lines · " + Math.round(p * 100) + "%";
+    }
+
+    /* status bar */
+    $("statusText").innerHTML = t < T.profileOn
+      ? "No toolpaths"
+      : "<b>15,630 mm cut</b> · 51s · 662 moves";
+
+    /* console */
+    const lines = ["$H", "ok"];
+    if (connected) lines.push("> G10 L20 P1 X0 Y0", "ok");
+    if (t >= T.running) lines.push("-- job started: 687 lines");
+    if (finished) lines.push("-- job finished");
+    $("cons").textContent = lines.join("\n");
+
+    /* caption */
+    const cap = CAPS.find(c => t >= c[0] && t < c[1]) || CAPS[CAPS.length - 1];
+    if ($("capNum").textContent !== String(cap[2])) {
+      $("capNum").textContent = cap[2];
+      $("capText").innerHTML = cap[3];
+    }
+
+    /* cursor + click ripple */
+    const c = cursorAt(t);
+    const cur = $("cursor");
+    cur.style.transform = "translate(" + (c.x - 2) + "px," + (c.y - 2) + "px)";
+    cur.classList.toggle("down", !!lastClick(t));
+
+    const lc = lastClick(t);
+    const rip = $("ripple");
+    if (lc) {
+      const age = lc.age / 0.4;
+      const p2 = cursorAt(lc.t);
+      rip.style.left = p2.x + "px";
+      rip.style.top = p2.y + "px";
+      rip.style.opacity = String(1 - age);
+      rip.style.transform = "scale(" + (0.4 + age * 1.6) + ")";
+    } else {
+      rip.style.opacity = "0";
+    }
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* g-code text                                                         */
+  /* ------------------------------------------------------------------ */
+
+  const GCODE = [
+    "; ==============================================",
+    "; CNC Studio Lite",
+    "; Machine: Genmitsu 3018-MX3 (GRBL)",
+    "; ==============================================",
+    "G21 ; mm",
+    "G90 ; absolute",
+    "G17 ; XY plane",
+    "G94 ; feed per minute",
+    "G0 Z5",
+    "M5",
+    "",
+    "; Op 1: Profile - Profile 1",
+    "; Tool: 2 mm flat, depth 3 mm, stepdown 1 mm",
+    "M3 S1000 ; spindle 10000 rpm (set the dial)",
+    "G4 P2",
+    "G0 X61 Y29",
+    "G0 Z1",
+    "G1 Z-1 F150",
+    "G1 X201 Y29 F700",
+    "G1 X201 Y121",
+    "G1 X61 Y121",
+    "G1 X61 Y29",
+    "G0 Z1",
+    "G1 Z-2 F150",
+    "G1 X201 Y29 F700",
+    "..."
+  ].join("\n");
+
+  /* ------------------------------------------------------------------ */
+  /* clock                                                               */
+  /* ------------------------------------------------------------------ */
+
+  let t = 0, playing = true, speed = 1, last = performance.now(), pausedAt = 0;
+
+  function loop(now) {
+    const dt = Math.min(0.1, (now - last) / 1000);
+    last = now;
+    if (playing) {
+      t += dt * speed;
+      if (t > DUR) t = 0;
+    }
+    render(t);
+    $("scrub").value = String(Math.round(t / DUR * 1000));
+    $("clock").textContent = Math.floor(t / 60) + ":" + String(Math.floor(t % 60)).padStart(2, "0");
+    requestAnimationFrame(loop);
+  }
+
+  function render(time) {
+    drawStage(time);
+    ui(time);
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* wiring                                                              */
+  /* ------------------------------------------------------------------ */
+
+  $("gbody").textContent = GCODE;
+
+  $("btnPlay").addEventListener("click", () => {
+    playing = !playing;
+    $("btnPlay").textContent = playing ? "Pause" : "Play";
+  });
+  $("btnReplay").addEventListener("click", () => { t = 0; playing = true; $("btnPlay").textContent = "Pause"; });
+  $("scrub").addEventListener("input", e => {
+    playing = false;
+    $("btnPlay").textContent = "Play";
+    t = parseFloat(e.target.value) / 1000 * DUR;
+  });
+  $("btnSpeed").addEventListener("click", () => {
+    speed = speed === 1 ? 2 : speed === 2 ? 0.5 : 1;
+    $("btnSpeed").textContent = speed + "×";
+  });
+
+  window.tour = {
+    seek: v => { t = v; render(v); },
+    play: () => { playing = true; $("btnPlay").textContent = "Pause"; },
+    pause: () => { playing = false; $("btnPlay").textContent = "Play"; },
+    duration: DUR
+  };
+
+  sizeCanvas();
+  fitScale();
+  positionDimTag();
+  buildKeys();
+  render(0);
+  requestAnimationFrame(loop);
+
+  const ro = new ResizeObserver(() => { fitScale(); buildKeys(); });
+  ro.observe(document.body);
+  window.addEventListener("resize", () => { fitScale(); buildKeys(); });
+})();
+</script>
+</body>
+</html>

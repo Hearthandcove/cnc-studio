@@ -1,0 +1,485 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CNC Studio Lite — 3018-MX3</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="dot"></span> CNC Studio <em>Lite</em></div>
+  <div class="group">
+    <button id="btn-new" class="ghost">New</button>
+    <button id="btn-save" class="ghost">Save</button>
+    <button id="btn-open" class="ghost">Open</button>
+    <button id="btn-undo" class="ghost" title="Undo (Ctrl+Z)">↶</button>
+    <button id="btn-redo" class="ghost" title="Redo (Ctrl+Shift+Z)">↷</button>
+    <input id="project-file" type="file" accept=".cncproj,.json" hidden>
+    <button id="btn-import" class="ghost">Import DXF / SVG</button>
+    <input id="file-input" type="file" accept=".dxf,.svg" multiple hidden>
+  </div>
+  <div class="group right">
+    <button id="btn-fit" class="ghost" title="Fit view (F)">Fit</button>
+    <button id="btn-sim" class="ghost">Simulate</button>
+    <button id="btn-control" class="ghost">Control</button>
+    <button id="btn-gcode" class="ghost">G-code</button>
+    <button id="btn-export" class="primary">Export G-code</button>
+    <button id="btn-help" class="ghost help" title="Knowledge base and step-by-step guide">?</button>
+  </div>
+</header>
+
+<main>
+  <aside class="sidebar left">
+    <section class="panel">
+      <h2>Draw</h2>
+      <div class="tools">
+        <button data-tool="select" class="tool active">Select <kbd>V</kbd></button>
+        <button data-tool="rect" class="tool">Rectangle <kbd>R</kbd></button>
+        <button data-tool="circle" class="tool">Circle <kbd>C</kbd></button>
+        <button data-tool="polygon" class="tool">Polygon <kbd>P</kbd></button>
+        <button data-tool="polyline" class="tool">Polyline <kbd>L</kbd></button>
+        <button id="tool-text" class="tool">Text… <kbd>T</kbd></button>
+        <button id="tool-trace" class="tool">Trace image…</button>
+      </div>
+      <label class="check"><input id="snap" type="checkbox" checked> Snap to 1 mm</label>
+      <p class="hint" id="tool-hint">Click a vector to select it.</p>
+    </section>
+    <section class="panel">
+      <h2>Arrange</h2>
+      <button id="align-h" class="mini wide" title="Centre the selection horizontally on the 300 mm bed">↔ Centre horizontally</button>
+      <button id="align-v" class="mini wide" title="Centre the selection vertically on the 180 mm bed">↕ Centre vertically</button>
+      <button id="align-both" class="mini wide" title="Centre the selection on both axes">◎ Centre on the bed</button>
+      <div class="row2" style="margin-top:4px">
+        <button id="group-btn" class="mini" title="Group the selected vectors (Ctrl+G)">Group</button>
+        <button id="ungroup-btn" class="mini" title="Ungroup the selected vectors (Ctrl+Shift+G)">Ungroup</button>
+      </div>
+      <div class="row3" style="margin-top:4px">
+        <button id="bool-union" class="mini" title="Merge the selected vectors">Union</button>
+        <button id="bool-sub" class="mini" title="First vector minus the rest">Subtract</button>
+        <button id="bool-intersect" class="mini" title="Keep only the overlap">Intersect</button>
+      </div>
+      <div class="row2" style="margin-top:4px">
+        <button id="weld-btn" class="mini" title="Merge selected vectors into one object">Weld</button>
+        <button id="explode-btn" class="mini" title="Split a vector into separate contours">Explode</button>
+      </div>
+      <button id="transform-btn" class="mini wide" style="margin-top:4px">↔ Move / scale / rotate…</button>
+      <button id="points-btn" class="mini wide" title="Drag the vertices of the selected vector">✎ Edit points</button>
+      <label class="mini-label">Border gap (mm)
+        <input id="border-gap" type="number" min="0.5" step="0.5" value="5">
+      </label>
+      <button id="border-btn" class="mini wide" title="Add a rectangle around the selection at this distance">▭ Add border</button>
+      <p class="hint">Shift-click to select several vectors. The border wraps the selection.</p>
+    </section>
+    <section class="panel grow">
+      <h2>Vectors <span id="vector-count" class="count"></span></h2>
+      <ul id="vector-list" class="list"></ul>
+    </section>
+  </aside>
+
+  <section class="stage">
+    <canvas id="canvas"></canvas>
+    <div id="hud" class="hud">X 0.00&nbsp;&nbsp;Y 0.00&nbsp;&nbsp;mm</div>
+    <div id="empty" class="empty">
+      <h3>Start a job</h3>
+      <p>Draw a rectangle or circle, or import a DXF / SVG vector.<br>
+      Then add a profile or area clearance operation.</p>
+    </div>
+    <div class="stage-tools">
+      <button id="btn-zoom-in" title="Zoom in">+</button>
+      <button id="btn-zoom-out" title="Zoom out">−</button>
+      <button id="btn-material" title="Material preview">▦</button>
+    </div>
+  </section>
+
+  <aside class="sidebar right">
+    <section class="panel">
+      <h2>Operations</h2>
+      <div class="row2">
+        <button id="add-profile" class="mini">+ Profile</button>
+        <button id="add-pocket" class="mini">+ Area clearance</button>
+      </div>
+      <button id="add-drill" class="mini wide">+ Drill holes</button>
+      <button id="tools-btn" class="mini wide">Tools &amp; feeds…</button>
+      <div id="op-list" class="op-list"></div>
+    </section>
+    <section class="panel">
+      <h2>Machine</h2>
+      <div class="grid2">
+        <label>Safe Z (mm)<input id="m-safe" type="number" step="0.5" value="5"></label>
+        <label>Clearance Z (mm)<input id="m-clear" type="number" step="0.5" value="1"></label>
+        <label>Max feed (mm/min)<input id="m-feed" type="number" step="50" value="800"></label>
+        <label>Dwell (s)<input id="m-dwell" type="number" step="0.5" value="2"></label>
+      </div>
+      <label class="mstart">Start position
+        <select id="m-start">
+          <option value="center">Job centre</option>
+          <option value="first">First cut point</option>
+          <option value="origin">Work origin (0,0)</option>
+        </select>
+      </label>
+      <label class="check"><input id="m-home" type="checkbox"> Return to X0 Y0 at end</label>
+      <p class="hint">Genmitsu 3018-MX3 · 300 × 180 × 45 mm · GRBL 1.1</p>
+    </section>
+  </aside>
+</main>
+
+<footer class="statusbar">
+  <span id="stat-main">No toolpaths</span>
+  <span id="stat-warn" class="warn"></span>
+</footer>
+<div id="toast" class="toast"></div>
+
+<button id="estop" class="estop" title="Emergency stop — soft reset. Stops motion; the spindle keeps running, switch it off at the machine.">
+  <span>E-STOP</span>
+  <small>STOP MOTION</small>
+</button>
+
+<div id="text-modal" class="modal" hidden>
+  <div class="modal-box text">
+    <header>
+      <h3>Add text to the job</h3>
+      <div class="modal-actions">
+        <button id="text-close" class="ghost">Close</button>
+      </div>
+    </header>
+    <div class="text-body">
+      <label class="wide">Text
+        <textarea id="text-input" rows="2" spellcheck="false">SIGN 01</textarea>
+      </label>
+
+      <div class="text-grid">
+        <label>Font
+          <select id="text-font"><option value="">— scan or load a font —</option></select>
+        </label>
+        <label>Style
+          <select id="text-style"><option>Regular</option></select>
+        </label>
+        <label>Height (mm)
+          <input id="text-size" type="number" min="2" max="150" step="1" value="25">
+        </label>
+        <label>Tracking (mm)
+          <input id="text-spacing" type="number" min="-5" max="20" step="0.5" value="0">
+        </label>
+      </div>
+
+      <div class="text-actions">
+        <button id="text-scan">Scan installed fonts</button>
+        <button id="text-upload">Load font file…</button>
+        <input id="text-file" type="file" accept=".ttf,.otf,.woff" hidden>
+      </div>
+
+      <p class="hint" id="text-hint">Chrome can list your installed fonts. Anywhere else, load a .ttf, .otf or .woff file.</p>
+
+      <canvas id="text-preview" class="text-preview" width="600" height="140"></canvas>
+
+      <button id="text-add" class="primary wide" disabled>Add to job</button>
+      <p class="hint">Text becomes closed outlines — the same profile and area clearance apply.</p>
+    </div>
+  </div>
+</div>
+
+<div id="ctl-modal" class="modal" hidden>
+  <div class="modal-box ctl">
+    <header>
+      <h3>Machine control</h3>
+      <div class="modal-actions">
+        <span id="ctl-pill" class="pill">Disconnected</span>
+        <button id="ctl-setup" class="ghost">Setup</button>
+        <button id="btn-diag" class="ghost">Self-test</button>
+        <button id="ctl-close" class="ghost">Close</button>
+      </div>
+    </header>
+
+    <div class="ctl-body">
+      <div class="ctl-block">
+        <div class="ctl-head"><h4>Connection</h4><span class="pill" id="ctl-state">—</span></div>
+        <div class="ctl-row">
+          <button id="ctl-connect">Connect…</button>
+          <button id="ctl-demo">Demo machine</button>
+          <button id="ctl-disconnect" disabled>Disconnect</button>
+        </div>
+        <p class="hint" id="ctl-hint">Select your USB serial port to talk to GRBL.</p>
+      </div>
+
+      <div class="ctl-block dro">
+        <div class="ctl-head"><h4>Work position (mm)</h4><span id="ctl-feed-info" class="hint">Not connected</span></div>
+        <div class="dro-row">
+          <span class="axis">X</span><b id="dro-x">0.000</b>
+          <span class="axis">Y</span><b id="dro-y">0.000</b>
+          <span class="axis">Z</span><b id="dro-z">0.000</b>
+        </div>
+        <div class="ctl-row wrap jog-row">
+          <span class="lbl">Step</span>
+          <button data-step="0.1">0.1</button>
+          <button data-step="1" class="active">1</button>
+          <button data-step="10">10</button>
+          <span class="lbl">mm</span>
+          <span class="lbl">Jog feed</span>
+          <input id="ctl-jogfeed" type="number" step="50" value="500">
+        </div>
+      </div>
+
+      <div class="ctl-block">
+        <h4>Jog</h4>
+        <div class="jog">
+          <div class="jog-axis"><span>X</span>
+            <button data-jog="x-">−</button><button data-jog="x+">+</button></div>
+          <div class="jog-axis"><span>Y</span>
+            <button data-jog="y-">−</button><button data-jog="y+">+</button></div>
+          <div class="jog-axis"><span>Z</span>
+            <button data-jog="z-">−</button><button data-jog="z+">+</button></div>
+        </div>
+        <div class="ctl-row wrap">
+          <button id="ctl-home">Home</button>
+          <button id="ctl-zero-xy">Zero XY</button>
+          <button id="ctl-zero-z">Zero Z</button>
+          <button id="ctl-unlock">Unlock</button>
+          <button id="ctl-reset">Reset</button>
+        </div>
+        <div class="ctl-row" style="margin-top:6px">
+          <span class="lbl">Probe Z</span>
+          <input id="ctl-plate" type="number" step="0.1" min="0" value="10" title="Probe plate thickness (mm)">
+          <span class="lbl">mm plate</span>
+          <button id="ctl-probe">Probe</button>
+        </div>
+      </div>
+
+      <div class="ctl-block">
+        <h4>Program</h4>
+        <div class="ctl-row">
+          <button id="ctl-send-job" class="primary">Send job</button>
+          <button id="ctl-pause">Pause</button>
+          <button id="ctl-resume">Resume</button>
+          <button id="ctl-stop" class="danger">Stop</button>
+        </div>
+        <div class="progress"><div id="ctl-progress"></div></div>
+        <p class="hint" id="ctl-progress-text">No job</p>
+        <div class="ctl-row" style="margin-bottom:6px">
+          <span class="lbl">Start at line</span>
+          <input id="ctl-start-line" type="number" min="1" step="1" value="1" title="Resume from this line">
+        </div>
+        <div class="ctl-row">
+          <span class="lbl">Feed override</span>
+          <button id="ctl-override-down">−10%</button>
+          <button id="ctl-override-reset">100%</button>
+          <button id="ctl-override-up">+10%</button>
+        </div>
+      </div>
+
+      <div class="ctl-block log-block">
+        <div class="ctl-head"><h4>Console</h4><span class="hint">?</span></div>
+        <pre id="ctl-log" class="ctl-log"></pre>
+        <div class="ctl-row">
+          <input id="ctl-input" placeholder="$H   ·   $$   ·   G0 X0 Y0   ·   ?">
+          <button id="ctl-send">Send</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="gcode-modal" class="modal" hidden>
+  <div class="modal-box">
+    <header>
+      <h3>G-code</h3>
+      <div class="modal-actions">
+        <span id="gcode-meta" class="modal-meta"></span>
+        <button id="gcode-copy" class="ghost">Copy</button>
+        <button id="gcode-close" class="ghost">Close</button>
+      </div>
+    </header>
+    <pre id="gcode-text"></pre>
+  </div>
+</div>
+
+<div id="xform-modal" class="modal" hidden>
+  <div class="modal-box xform">
+    <header>
+      <h3>Move / scale / rotate</h3>
+      <div class="modal-actions"><button id="xform-close" class="ghost">Close</button></div>
+    </header>
+    <div class="xform-body">
+      <div class="xrow">
+        <span>Move</span>
+        <label>X (mm)<input id="x-dx" type="number" step="1" value="0"></label>
+        <label>Y (mm)<input id="x-dy" type="number" step="1" value="0"></label>
+        <button id="x-move" class="mini">Apply</button>
+      </div>
+      <div class="xrow">
+        <span>Scale</span>
+        <label>%<input id="x-scale" type="number" step="5" value="100"></label>
+        <button id="x-scale-btn" class="mini">Apply</button>
+      </div>
+      <div class="xrow">
+        <span>Rotate</span>
+        <label>degrees<input id="x-rotate" type="number" step="15" value="0"></label>
+        <button id="x-rotate-btn" class="mini">Apply</button>
+      </div>
+      <div class="xrow">
+        <span>Mirror</span>
+        <button id="x-mirror-x" class="mini">Horizontal</button>
+        <button id="x-mirror-y" class="mini">Vertical</button>
+      </div>
+      <div class="xrow">
+        <span>Duplicate</span>
+        <label>copies<input id="x-copies" type="number" min="1" max="50" step="1" value="1"></label>
+        <label>X step<input id="x-stepx" type="number" step="1" value="10"></label>
+        <label>Y step<input id="x-stepy" type="number" step="1" value="0"></label>
+        <button id="x-dup" class="mini">Apply</button>
+      </div>
+      <p class="hint">Scale and rotate use the selection's centre. Duplicate keeps the originals.</p>
+    </div>
+  </div>
+</div>
+
+<div id="trace-modal" class="modal" hidden>
+  <div class="modal-box trace">
+    <header>
+      <h3>Trace an image</h3>
+      <div class="modal-actions"><button id="trace-close" class="ghost">Close</button></div>
+    </header>
+    <div class="trace-body">
+      <div class="trace-view">
+        <canvas id="trace-canvas" width="520" height="380"></canvas>
+        <p class="hint" id="trace-status">Choose a PNG or JPG…</p>
+      </div>
+      <div class="trace-controls">
+        <label>Image<input id="trace-file" type="file" accept="image/*"></label>
+        <label>Threshold <input id="trace-threshold" type="range" min="1" max="99" value="50"> <span id="trace-thval">50</span></label>
+        <label class="check"><input id="trace-invert" type="checkbox"> Invert (light on dark)</label>
+        <label>Smoothing <input id="trace-blur" type="range" min="0" max="3" value="1"></label>
+        <label>Detail (mm)<input id="trace-simplify" type="number" min="0.05" max="2" step="0.05" value="0.3"></label>
+        <label>Min size (mm²)<input id="trace-minarea" type="number" min="1" step="1" value="10"></label>
+        <label>Width (mm)<input id="trace-width" type="number" min="5" max="300" step="5" value="100"></label>
+        <button id="trace-run" class="mini">Trace preview</button>
+        <button id="trace-add" class="primary" disabled>Add to job</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="tools-modal" class="modal" hidden>
+  <div class="modal-box tools">
+    <header>
+      <h3>Tools &amp; feeds</h3>
+      <div class="modal-actions"><button id="tools-close" class="ghost">Close</button></div>
+    </header>
+    <div class="tools-body">
+      <table class="tools-table">
+        <thead><tr><th>Name</th><th>⌀ mm</th><th>Type</th><th>Feed</th><th>Plunge</th><th>RPM</th><th></th></tr></thead>
+        <tbody id="tools-rows"></tbody>
+      </table>
+      <div class="tools-form">
+        <input id="tool-name" placeholder="Name" value="2 mm flat">
+        <input id="tool-dia" type="number" step="0.05" min="0.2" value="2">
+        <select id="tool-type"><option value="flat">Flat</option><option value="ball">Ball</option></select>
+        <input id="tool-feed" type="number" step="50" value="700">
+        <input id="tool-plunge" type="number" step="25" value="150">
+        <input id="tool-rpm" type="number" step="500" value="10000">
+        <button id="tool-add" class="mini">Add</button>
+      </div>
+      <div class="calc">
+        <h4>Feeds calculator</h4>
+        <div class="calc-row">
+          <label>Material<select id="calc-mat">
+            <option value="0.045">Softwood</option>
+            <option value="0.038">Plywood</option>
+            <option value="0.035">Hardwood</option>
+            <option value="0.035">MDF</option>
+            <option value="0.025">Acrylic</option>
+            <option value="0.010">Aluminium</option>
+          </select></label>
+          <label>Tool ⌀ mm<input id="calc-dia" type="number" step="0.05" value="2"></label>
+          <label>Flutes<input id="calc-flutes" type="number" step="1" value="2"></label>
+          <label>RPM<input id="calc-rpm" type="number" step="500" value="10000"></label>
+        </div>
+        <p class="calc-out" id="calc-out">—</p>
+        <button id="calc-use" class="mini">Use this feed on the selected operation</button>
+      </div>
+      <p class="hint">Tools are stored in this browser. Click a row to apply it to the selected operation.</p>
+    </div>
+  </div>
+</div>
+
+<div id="setup-modal" class="modal" hidden>
+  <div class="modal-box setup">
+    <header>
+      <h3>Machine setup (GRBL $$)</h3>
+      <div class="modal-actions">
+        <button id="setup-read" class="ghost">Read</button>
+        <button id="setup-close" class="ghost">Close</button>
+      </div>
+    </header>
+    <div class="setup-body">
+      <div class="setup-grid">
+        <label>Travel X $130<input id="s130" type="number" step="0.1"></label>
+        <label>Travel Y $131<input id="s131" type="number" step="0.1"></label>
+        <label>Travel Z $132<input id="s132" type="number" step="0.1"></label>
+        <label>Steps X $100<input id="s100" type="number" step="0.1"></label>
+        <label>Steps Y $101<input id="s101" type="number" step="0.1"></label>
+        <label>Steps Z $102<input id="s102" type="number" step="0.1"></label>
+        <label>Backlash X $140<input id="s140" type="number" step="0.01"></label>
+        <label>Backlash Y $141<input id="s141" type="number" step="0.01"></label>
+        <label>Backlash Z $142<input id="s142" type="number" step="0.01"></label>
+        <label>Homing $22<select id="s22"><option value="0">Off</option><option value="1">On</option></select></label>
+        <label>Soft limits $20<select id="s20"><option value="0">Off</option><option value="1">On</option></select></label>
+        <label>Hard limits $21<select id="s21"><option value="0">Off</option><option value="1">On</option></select></label>
+        <label>Homing dir $23<input id="s23" type="number" step="1"></label>
+      </div>
+      <div class="setup-actions">
+        <button id="setup-write" class="primary">Write changed settings</button>
+        <span id="setup-status" class="hint"></span>
+      </div>
+      <div class="calc-row">
+        <span class="lbl">Steps calibration</span>
+        <label>Commanded mm<input id="cal-command" type="number" value="100"></label>
+        <label>Measured mm<input id="cal-actual" type="number" value="100"></label>
+        <button id="cal-steps" class="mini">Set X/Y/Z steps</button>
+      </div>
+      <p class="hint">Writing changes GRBL's EEPROM. Read first, and change only what you understand.</p>
+    </div>
+  </div>
+</div>
+
+<div id="diag-modal" class="modal" hidden>
+  <div class="modal-box diag">
+    <header>
+      <h3>Machine self-test</h3>
+      <div class="modal-actions">
+        <span id="diag-badge" class="pill">Not connected</span>
+        <button id="diag-copy" class="ghost" disabled>Copy report</button>
+        <button id="diag-close" class="ghost">Close</button>
+      </div>
+    </header>
+    <div class="diag-body">
+      <p class="diag-lead">Run this when the machine will not connect, will not move, or cuts somewhere it should not.
+      It checks the browser, the link, the firmware settings, the motors and the spindle signal.</p>
+      <div class="diag-actions">
+        <button id="diag-run" class="primary">Run checks</button>
+        <button id="diag-connect">Connect…</button>
+        <button id="diag-demo">Demo machine</button>
+        <button id="diag-stop" class="ghost" disabled>Stop</button>
+      </div>
+      <p class="hint" id="diag-hint">Motion checks jog X by 1 mm and pulse the spindle for about a second.</p>
+
+      <ul id="diag-list" class="diag-list"></ul>
+
+      <div id="diag-summary" class="diag-summary" hidden></div>
+      <p class="hint">Full fixes and manual checks: <a href="kb.html#trouble" target="_blank">knowledge base → Troubleshooting</a>.</p>
+    </div>
+  </div>
+</div>
+
+<script src="vendor/clipper.js"></script>
+<script src="vendor/opentype.min.js"></script>
+<script src="js/geometry.js"></script>
+<script src="js/gcode.js"></script>
+<script src="js/grbl.js"></script>
+<script src="js/text.js"></script>
+<script src="js/trace.js"></script>
+<script src="js/app.js"></script>
+<script src="js/controller.js"></script>
+<script src="js/diagnose.js"></script>
+</body>
+</html>
