@@ -360,8 +360,23 @@
     });
   }
 
+  function bitmapContours(data, w, h, opts) {
+    const o = opts || {};
+    const ink = buildInk(data, w, h, !!o.invert, o.blur === undefined ? 1 : o.blur);
+    let loops = marchingSquares(ink, w, h, o.threshold === undefined ? 0.5 : o.threshold);
+    const simplify = o.simplifyPx === undefined ? 1 : o.simplifyPx;
+    const minArea = o.minAreaPx === undefined ? 4 : o.minAreaPx;
+    loops = loops
+      .map(l => rdp(l, simplify))
+      .filter(l => l.length >= 3 && area(l) >= minArea);
+    return loops;
+  }
+
   window.CAM = window.CAM || {};
-  window.CAM.Trace = { trace, addToJob, open: () => { const m = $("#trace-modal"); if (m) { m.hidden = false; drawPreview(); } } };
+  window.CAM.Trace = {
+    trace, addToJob, bitmapContours,
+    open: () => { const m = $("#trace-modal"); if (m) { m.hidden = false; drawPreview(); } }
+  };
   if (document.readyState !== "loading") init();
   else document.addEventListener("DOMContentLoaded", init);
 })();

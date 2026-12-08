@@ -1683,7 +1683,7 @@
       }
     } catch (err) {
       const msg = err && err.code === "unsupported"
-        ? "This browser cannot list installed fonts. Use Chrome/Edge, or load a font file."
+        ? "This browser cannot read font files — the 20 common fonts still work by tracing the browser's rendering."
         : (err && err.name === "NotAllowedError")
           ? "Font access was blocked. Allow it in the address bar, or load a font file."
           : "Font scan failed: " + (err.message || err);
@@ -1734,37 +1734,64 @@
     return Tx.fontFromData(data, data.postscriptName + "|" + data.style);
   }
 
+  function drawPreviewCSS(text, size) {
+    const cv = $("#text-preview");
+    const ctx = cv.getContext("2d");
+    const w = cv.clientWidth || 300, h = cv.clientHeight || 110;
+    cv.width = Math.round(w * 2);
+    cv.height = Math.round(h * 2);
+    ctx.setTransform(2, 0, 0, 2, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    const fam = ($("#text-font").value || "Arial").replace(/"/g, "");
+    ctx.fillStyle = "#17202b";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.font = "600 " + Math.min(46, Math.max(16, size * 1.6)) + 'px "' + fam + '", sans-serif';
+    ctx.fillText(text || "SIGN", w / 2, h / 2);
+  }
+
+  async function buildTextContours() {
+    const text = $("#text-input").value;
+    const size = Math.max(2, parseFloat($("#text-size").value) || 25);
+    const tracking = parseFloat($("#text-spacing").value) || 0;
+
+    let font = null;
+    try { font = await loadSelectedFont(); } catch (e) { font = null; }
+    if (font) return Tx.textToContours(font, text, size, 0, 0, tracking);
+
+    /* no font access: trace the browser's own rendering */
+    return Tx.fromCanvas(text, $("#text-font").value || "Arial", size, tracking);
+  }
+
   async function updateTextPreview() {
     const token = ++previewToken;
-    try {
-      const font = await loadSelectedFont();
-      if (!font || token !== previewToken) return;
+    const text = $("#text-input").value;
+    const size = parseFloat($("#text-size").value) || 25;
+
+    let font = null;
+    try { font = await loadSelectedFont(); } catch (e) { font = null; }
+    if (token !== previewToken) return;
+
+    if (font) {
       fonts.loaded = font;
-      const text = $("#text-input").value;
-      const size = parseFloat($("#text-size").value) || 25;
       Tx.renderPreview($("#text-preview"), font, text, size, "#17202b");
       $("#text-add").disabled = !text.trim();
-    } catch (err) {
-      if (token === previewToken) {
-        $("#text-add").disabled = true;
-        $("#text-hint").textContent = "Could not read that font: " + (err.message || err);
-      }
+      $("#text-hint").textContent = "Chrome can list your installed fonts. Anywhere else, load a .ttf, .otf or .woff file.";
+    } else {
+      fonts.loaded = null;
+      drawPreviewCSS(text, size);
+      $("#text-add").disabled = !text.trim();
+      $("#text-hint").textContent = "No font access here — letters are traced from the browser's rendering, and still cut correctly.";
     }
   }
 
   async function addTextShape() {
     const text = $("#text-input").value;
     if (!text.trim()) return;
-    let font = fonts.loaded;
-    if (!font) font = await loadSelectedFont();
-    if (!font) { toast("Choose a font first"); return; }
-
-    const size = Math.max(2, parseFloat($("#text-size").value) || 25);
-    const tracking = parseFloat($("#text-spacing").value) || 0;
 
     let contours;
     try {
-      contours = Tx.textToContours(font, text, size, 0, 0, tracking);
+      contours = await buildTextContours();
     } catch (err) {
       toast("Could not outline that text: " + (err.message || err));
       return;

@@ -197,9 +197,66 @@
     return contours.length ? { minX, minY, maxX, maxY, w: maxX - minX, h: maxY - minY } : null;
   }
 
+  /* ---------------- canvas fallback (no Local Font Access) ---------------- */
+
+  /* Draw the text with the browser's own renderer, then trace the pixels.
+     Works in any browser, at the cost of slightly softer corners. */
+  function fromCanvas(text, family, sizeMm, tracking, weight) {
+    const px = 240;
+    const pad = 24;
+    const fontSpec = (weight || 400) + " " + px + 'px "' + String(family).replace(/"/g, "") + '", sans-serif';
+
+    const c = document.createElement("canvas");
+    let g = c.getContext("2d");
+    g.font = fontSpec;
+    const tr = (tracking || 0) * (px / sizeMm);
+    const supportsSpacing = "letterSpacing" in g;
+    if (supportsSpacing) g.letterSpacing = tr + "px";
+    const measured = g.measureText(text).width + (supportsSpacing ? 0 : tr * Math.max(0, text.length - 1));
+
+    const W = Math.max(8, Math.ceil(measured) + pad * 2);
+    const H = Math.ceil(px * 1.7) + pad * 2;
+    c.width = W;
+    c.height = H;
+
+    g = c.getContext("2d");
+    g.fillStyle = "#fff";
+    g.fillRect(0, 0, W, H);
+    g.fillStyle = "#000";
+    g.font = fontSpec;
+    g.textBaseline = "alphabetic";
+    if (supportsSpacing) g.letterSpacing = tr + "px";
+
+    const baseline = pad + px * 1.18;
+    if (supportsSpacing) {
+      g.fillText(text, pad, baseline);
+    } else {
+      let x = pad;
+      for (const ch of Array.from(text)) {
+        g.fillText(ch, x, baseline);
+        x += g.measureText(ch).width + tr;
+      }
+    }
+
+    const data = g.getImageData(0, 0, W, H).data;
+    const scale = px / sizeMm; // pixels per mm
+    const loops = global.CAM.Trace.bitmapContours(data, W, H, {
+      threshold: 0.5,
+      blur: 1,
+      simplifyPx: Math.max(0.5, 0.12 * scale),
+      minAreaPx: Math.max(2, 0.5 * scale * scale)
+    });
+
+    const k = sizeMm / px;
+    return loops.map(loop => loop.map(p => ({
+      x: p[0] * k,
+      y: (baseline - p[1]) * k
+    })));
+  }
+
   global.CAM = global.CAM || {};
   global.CAM.Text = {
     supported, queryInstalled, groupFamilies, fontFromData, fontFromFile,
-    textToContours, measure, renderPreview
+    textToContours, measure, renderPreview, fromCanvas
   };
 })(window);
