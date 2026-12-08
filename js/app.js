@@ -1576,10 +1576,65 @@
   const fonts = { families: new Map(), uploaded: [], loaded: null };
   let previewToken = 0;
 
+  /* the fonts that ship with Windows 10/11 — offered up front, no scan needed */
+  const COMMON_FONTS = [
+    "Arial", "Calibri", "Cambria", "Candara", "Comic Sans MS", "Consolas",
+    "Constantia", "Corbel", "Courier New", "Georgia", "Impact", "Lucida Console",
+    "Palatino Linotype", "Segoe Print", "Segoe Script", "Segoe UI", "Tahoma",
+    "Times New Roman", "Trebuchet MS", "Verdana"
+  ];
+
+  function fillCommonFonts() {
+    const sel = $("#text-font");
+    sel.innerHTML = "";
+    const common = document.createElement("optgroup");
+    common.label = "Common fonts (this PC)";
+    for (const name of COMMON_FONTS) {
+      const o = document.createElement("option");
+      o.value = name;
+      o.textContent = name;
+      common.appendChild(o);
+    }
+    sel.appendChild(common);
+    const more = document.createElement("optgroup");
+    more.label = "More";
+    const scanOpt = document.createElement("option");
+    scanOpt.value = "";
+    scanOpt.textContent = "Scan installed fonts…";
+    more.appendChild(scanOpt);
+    sel.appendChild(more);
+  }
+
+  function textPlaceholder(msg) {
+    const cv = $("#text-preview");
+    const ctx = cv.getContext("2d");
+    const w = cv.clientWidth || 300, h = cv.clientHeight || 110;
+    cv.width = Math.round(w * 2);
+    cv.height = Math.round(h * 2);
+    ctx.setTransform(2, 0, 0, 2, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = "#94a3b8";
+    ctx.font = "12px 'Segoe UI', sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(msg, w / 2, h / 2);
+  }
+
+  async function ensureFamilies() {
+    if (fonts.families.size) return true;
+    try {
+      fonts.families = Tx.groupFamilies(await Tx.queryInstalled());
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
   function openTextDialog() {
     $("#text-modal").hidden = false;
+    if (!$("#text-font").querySelector("optgroup")) fillCommonFonts();
     setTimeout(() => $("#text-input").focus(), 40);
-    updateTextPreview();
+    if (fonts.families.size) updateTextPreview();
+    else textPlaceholder("Pick a font, then Add — Chrome asks once for font access");
   }
 
   function closeTextDialog() {
@@ -1593,16 +1648,33 @@
       const sel = $("#text-font");
       sel.innerHTML = "";
       const names = Array.from(fonts.families.keys()).sort((a, b) => a.localeCompare(b));
-      for (const name of names) {
+
+      const common = document.createElement("optgroup");
+      common.label = "Common fonts (this PC)";
+      for (const name of COMMON_FONTS) {
+        if (!fonts.families.has(name)) continue;
         const o = document.createElement("option");
         o.value = name;
         o.textContent = name;
-        sel.appendChild(o);
+        common.appendChild(o);
       }
+      if (common.children.length) sel.appendChild(common);
+
+      const rest = document.createElement("optgroup");
+      rest.label = "All installed (" + names.length + ")";
+      for (const name of names) {
+        if (COMMON_FONTS.indexOf(name) >= 0) continue;
+        const o = document.createElement("option");
+        o.value = name;
+        o.textContent = name;
+        rest.appendChild(o);
+      }
+      sel.appendChild(rest);
+
       if (names.length) {
-        const preferred = names.indexOf("Arial") >= 0 ? names.indexOf("Arial")
-          : names.indexOf("Segoe UI") >= 0 ? names.indexOf("Segoe UI") : 0;
-        sel.selectedIndex = preferred;
+        const preferred = names.indexOf("Arial") >= 0 ? "Arial"
+          : names.indexOf("Segoe UI") >= 0 ? "Segoe UI" : names[0];
+        sel.value = preferred;
         fillStyles();
         $("#text-hint").textContent = names.length + " font families installed";
         updateTextPreview();
@@ -1650,10 +1722,15 @@
       const entry = fonts.uploaded[parseInt(v.slice(7), 10)];
       return entry ? entry.font : null;
     }
+    if (!fonts.families.size) {
+      const ok = await ensureFamilies();
+      if (!ok) throw new Error("Font access was blocked. Allow it in the address bar, or load a font file.");
+      fillStyles();
+    }
     const styles = fonts.families.get(v) || [];
     const want = $("#text-style").value;
     const data = styles.find(f => f.style === want) || styles[0];
-    if (!data) return null;
+    if (!data) throw new Error("“" + v + "” is not installed on this PC. Scan, or load a font file.");
     return Tx.fontFromData(data, data.postscriptName + "|" + data.style);
   }
 

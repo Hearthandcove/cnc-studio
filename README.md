@@ -62,7 +62,7 @@ nothing is selected.
 | Group / Ungroup | <kbd>Ctrl</kbd>+<kbd>G</kbd> / <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd> |
 | Rectangle / Circle | <kbd>R</kbd> / <kbd>C</kbd>, drag |
 | Polygon / Polyline | <kbd>P</kbd> / <kbd>L</kbd>, click points, <kbd>Enter</kbd> or double-click to close |
-| Text | <kbd>T</kbd>, then scan installed fonts or load a .ttf/.otf |
+| Text | <kbd>T</kbd>, 20 common fonts listed; scan for the rest or load a .ttf/.otf |
 | Fit view | <kbd>F</kbd> |
 | Pan | middle-drag, or Alt-drag |
 | Zoom | wheel |
