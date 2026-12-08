@@ -474,6 +474,14 @@
       <div class="tip"><b>No font access?</b> Text still works. When the browser cannot read font files, the
       letters are drawn with the browser's own renderer and traced into outlines — slightly softer corners, but
       the same cut. Load a font file (or use the hosted copy in Chrome/Edge) when you want exact curves.</div>
+
+      <p><b>Bundled fonts.</b> Ten open-licence families ship in <code>fonts/</code> — Inter, Roboto, Open Sans,
+      Lato, Montserrat, Oswald, Merriweather, Playfair Display, Bebas Neue and Lobster. They are listed first in
+      the font menu and load from that folder, so text works on any PC, even with no font access. They are traced
+      from the browser's rendering rather than read as files, so the edges are a touch softer than the
+      installed-font path. Their licences are in <code>fonts/LICENSES.md</code>; add more by dropping a
+      <code>.woff</code> in, adding an <code>@font-face</code> to <code>fonts.css</code> and the family name to
+      <code>BUNDLED_FONTS</code>.</p>
       <div class="note"><b>Text is not editable after adding.</b> It is a vector. To change a word, delete the
       vector and add the text again — the operation settings stay.</div>
 

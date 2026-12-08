@@ -1,0 +1,20 @@
+﻿/* Bundled fonts - SIL Open Font License 1.1. See LICENSES.md */
+
+@font-face { font-family: "Inter"; font-style: normal; font-weight: 400; font-display: block; src: url("inter-latin-400-normal.woff") format("woff"); }
+@font-face { font-family: "Inter"; font-style: normal; font-weight: 700; font-display: block; src: url("inter-latin-700-normal.woff") format("woff"); }
+@font-face { font-family: "Roboto"; font-style: normal; font-weight: 400; font-display: block; src: url("roboto-latin-400-normal.woff") format("woff"); }
+@font-face { font-family: "Roboto"; font-style: normal; font-weight: 700; font-display: block; src: url("roboto-latin-700-normal.woff") format("woff"); }
+@font-face { font-family: "Open Sans"; font-style: normal; font-weight: 400; font-display: block; src: url("open-sans-latin-400-normal.woff") format("woff"); }
+@font-face { font-family: "Open Sans"; font-style: normal; font-weight: 700; font-display: block; src: url("open-sans-latin-700-normal.woff") format("woff"); }
+@font-face { font-family: "Lato"; font-style: normal; font-weight: 400; font-display: block; src: url("lato-latin-400-normal.woff") format("woff"); }
+@font-face { font-family: "Lato"; font-style: normal; font-weight: 700; font-display: block; src: url("lato-latin-700-normal.woff") format("woff"); }
+@font-face { font-family: "Montserrat"; font-style: normal; font-weight: 400; font-display: block; src: url("montserrat-latin-400-normal.woff") format("woff"); }
+@font-face { font-family: "Montserrat"; font-style: normal; font-weight: 700; font-display: block; src: url("montserrat-latin-700-normal.woff") format("woff"); }
+@font-face { font-family: "Oswald"; font-style: normal; font-weight: 400; font-display: block; src: url("oswald-latin-400-normal.woff") format("woff"); }
+@font-face { font-family: "Oswald"; font-style: normal; font-weight: 700; font-display: block; src: url("oswald-latin-700-normal.woff") format("woff"); }
+@font-face { font-family: "Merriweather"; font-style: normal; font-weight: 400; font-display: block; src: url("merriweather-latin-400-normal.woff") format("woff"); }
+@font-face { font-family: "Merriweather"; font-style: normal; font-weight: 700; font-display: block; src: url("merriweather-latin-700-normal.woff") format("woff"); }
+@font-face { font-family: "Playfair Display"; font-style: normal; font-weight: 400; font-display: block; src: url("playfair-display-latin-400-normal.woff") format("woff"); }
+@font-face { font-family: "Playfair Display"; font-style: normal; font-weight: 700; font-display: block; src: url("playfair-display-latin-700-normal.woff") format("woff"); }
+@font-face { font-family: "Lobster"; font-style: normal; font-weight: 400; font-display: block; src: url("lobster-latin-400-normal.woff") format("woff"); }
+@font-face { font-family: "Bebas Neue"; font-style: normal; font-weight: 400; font-display: block; src: url("bebas-neue-latin-400-normal.woff") format("woff"); }

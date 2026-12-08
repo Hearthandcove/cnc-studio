@@ -201,10 +201,15 @@
 
   /* Draw the text with the browser's own renderer, then trace the pixels.
      Works in any browser, at the cost of slightly softer corners. */
-  function fromCanvas(text, family, sizeMm, tracking, weight) {
+  async function fromCanvas(text, family, sizeMm, tracking, weight) {
     const px = 240;
     const pad = 24;
-    const fontSpec = (weight || 400) + " " + px + 'px "' + String(family).replace(/"/g, "") + '", sans-serif';
+    const w = (weight === 700 || weight === "bold") ? 700 : 400;
+    const fontSpec = w + " " + px + 'px "' + String(family).replace(/"/g, "") + '", sans-serif';
+
+    try {
+      if (document.fonts && document.fonts.load) await document.fonts.load(fontSpec, text);
+    } catch (e) { /* fall back to the generic sans */ }
 
     const c = document.createElement("canvas");
     let g = c.getContext("2d");

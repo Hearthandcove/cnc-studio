@@ -219,6 +219,8 @@ cnc-studio/
   js/controller.js    control panel UI (DRO, jog, zero, send, console)
   js/diagnose.js      self-test: 16 checks with fixes and a copyable report
   js/app.js           canvas UI, DXF/SVG import, simulation, text dialog
+  js/trace.js         bitmap tracer (image tool and the text fallback)
+  fonts/              ten bundled OFL fonts, fonts.css and licences
   vendor/clipper.js   polygon clipping/offsetting (MIT, Angus Johnson / clipper-lib)
   vendor/opentype.min.js  font parser (MIT, opentype.js)
   selftest.html       26 automated geometry, G-code and protocol checks

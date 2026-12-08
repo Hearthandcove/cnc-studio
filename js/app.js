@@ -1584,9 +1584,26 @@
     "Times New Roman", "Trebuchet MS", "Verdana"
   ];
 
+  const BUNDLED_FONTS = [
+    "Inter", "Roboto", "Open Sans", "Lato", "Montserrat",
+    "Oswald", "Merriweather", "Playfair Display", "Bebas Neue", "Lobster"
+  ];
+  function isBundled(fam) { return BUNDLED_FONTS.indexOf(fam) >= 0; }
+
   function fillCommonFonts() {
     const sel = $("#text-font");
     sel.innerHTML = "";
+
+    const bundled = document.createElement("optgroup");
+    bundled.label = "Bundled fonts (work offline)";
+    for (const name of BUNDLED_FONTS) {
+      const o = document.createElement("option");
+      o.value = name;
+      o.textContent = name;
+      bundled.appendChild(o);
+    }
+    sel.appendChild(bundled);
+
     const common = document.createElement("optgroup");
     common.label = "Common fonts (this PC)";
     for (const name of COMMON_FONTS) {
@@ -1596,6 +1613,7 @@
       common.appendChild(o);
     }
     sel.appendChild(common);
+
     const more = document.createElement("optgroup");
     more.label = "More";
     const scanOpt = document.createElement("option");
@@ -1603,6 +1621,9 @@
     scanOpt.textContent = "Scan installed fonts…";
     more.appendChild(scanOpt);
     sel.appendChild(more);
+
+    sel.value = BUNDLED_FONTS[0];
+    fillStyles();
   }
 
   function textPlaceholder(msg) {
@@ -1718,6 +1739,7 @@
     const sel = $("#text-font");
     const v = sel.value;
     if (!v) return null;
+    if (isBundled(v)) return null;   // bundled fonts render through CSS and are traced
     if (v.indexOf("upload:") === 0) {
       const entry = fonts.uploaded[parseInt(v.slice(7), 10)];
       return entry ? entry.font : null;
@@ -1781,7 +1803,7 @@
       fonts.loaded = null;
       drawPreviewCSS(text, size);
       $("#text-add").disabled = !text.trim();
-      $("#text-hint").textContent = "No font access here — letters are traced from the browser's rendering, and still cut correctly.";
+      $("#text-hint").textContent = "Letters are traced from the browser's rendering — works offline, and cuts the same.";
     }
   }
 
