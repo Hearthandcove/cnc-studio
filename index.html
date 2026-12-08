@@ -73,7 +73,25 @@
     </section>
     <section class="panel grow">
       <h2>Vectors <span id="vector-count" class="count"></span></h2>
+      <input id="vec-search" class="search-mini" type="search" placeholder="Find a vector…" aria-label="Find a vector">
       <ul id="vector-list" class="list"></ul>
+      <p class="hint">Double-click a vector to zoom to it.</p>
+    </section>
+
+    <section class="panel" id="sel-panel">
+      <h2>Selection <span id="sel-count" class="count"></span></h2>
+      <div class="sel-grid">
+        <label>X (mm)<input id="sel-x" type="number" step="0.5" readonly></label>
+        <label>Y (mm)<input id="sel-y" type="number" step="0.5" readonly></label>
+        <label>W (mm)<input id="sel-w" type="number" step="0.5" min="0.5"></label>
+        <label>H (mm)<input id="sel-h" type="number" step="0.5" min="0.5"></label>
+      </div>
+      <label class="check"><input id="sel-lock" type="checkbox" checked> Lock proportions</label>
+      <div class="row2" style="margin-top:6px">
+        <button id="sel-apply" class="mini">Apply size</button>
+        <button id="sel-centre" class="mini" title="Centre on the 300 × 180 mm bed">Centre on bed</button>
+      </div>
+      <p class="hint" id="sel-hint">Select a vector to see and change its size.</p>
     </section>
   </aside>
 

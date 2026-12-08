@@ -1077,18 +1077,109 @@
   /* panels                                                              */
   /* ------------------------------------------------------------------ */
 
+  function selectionBounds() {
+    const shapes = state.shapes.filter(s => state.selection.indexOf(s.id) >= 0);
+    if (!shapes.length) return null;
+    return G.bbox([].concat.apply([], shapes.map(s => s.contours)));
+  }
+
+  function updateSelectionPanel() {
+    const bb = selectionBounds();
+    const has = !!bb;
+    ["#sel-w", "#sel-h", "#sel-apply", "#sel-centre"].forEach(sel => {
+      const el = $(sel);
+      if (el) el.disabled = !has;
+    });
+    const count = $("#sel-count");
+    if (count) count.textContent = state.selection.length || "";
+    if (!bb) {
+      ["#sel-x", "#sel-y", "#sel-w", "#sel-h"].forEach(sel => { const el = $(sel); if (el) el.value = ""; });
+      const hint = $("#sel-hint");
+      if (hint) hint.textContent = "Select a vector to see and change its size.";
+      return;
+    }
+    $("#sel-x").value = nf(bb.minX, 1);
+    $("#sel-y").value = nf(bb.minY, 1);
+    $("#sel-w").value = nf(bb.maxX - bb.minX, 2);
+    $("#sel-h").value = nf(bb.maxY - bb.minY, 2);
+    const hint = $("#sel-hint");
+    if (hint) {
+      hint.textContent = state.selection.length > 1
+        ? "Several vectors selected — the size is their combined box."
+        : "Type a width or height and press Enter; it scales about the corner.";
+    }
+  }
+
+  function applySelectionSize() {
+    const bb = selectionBounds();
+    if (!bb) return;
+    const curW = bb.maxX - bb.minX, curH = bb.maxY - bb.minY;
+    if (curW < 1e-6 || curH < 1e-6) return;
+
+    const wantW = Math.max(0.5, parseFloat($("#sel-w").value) || curW);
+    const wantH = Math.max(0.5, parseFloat($("#sel-h").value) || curH);
+    const lock = $("#sel-lock").checked;
+
+    let sx, sy;
+    if (lock) {
+      const wChanged = Math.abs(wantW - curW) > 1e-6;
+      const k = wChanged ? wantW / curW : wantH / curH;
+      sx = sy = k;
+    } else {
+      sx = wantW / curW;
+      sy = wantH / curH;
+    }
+    if (!isFinite(sx) || !isFinite(sy) || sx <= 0 || sy <= 0) return;
+
+    const shapes = state.shapes.filter(s => state.selection.indexOf(s.id) >= 0);
+    pushHistory();
+    for (const s of shapes) {
+      s.contours = s.contours.map(c => c.map(p => ({
+        x: bb.minX + (p.x - bb.minX) * sx,
+        y: bb.minY + (p.y - bb.minY) * sy
+      })));
+    }
+    compile();
+    renderVectors();
+    draw();
+    pushHistory();
+    toast("Size " + nf(curW * sx, 1) + " × " + nf(curH * sy, 1) + " mm");
+  }
+
+  function zoomToBounds(bb) {
+    if (!bb) return;
+    const w = canvas.clientWidth, h = canvas.clientHeight, pad = 60;
+    const bw = Math.max(1, bb.maxX - bb.minX), bh = Math.max(1, bb.maxY - bb.minY);
+    const scale = Math.max(0.25, Math.min((w - pad * 2) / bw, (h - pad * 2) / bh, 30));
+    state.view.scale = scale;
+    state.view.ox = (w - bw * scale) / 2 - bb.minX * scale;
+    state.view.oy = (h - bh * scale) / 2 + (bb.minY + bh) * scale;
+    state.viewTouched = true;
+    draw();
+  }
+
+  function zoomToShape(id) {
+    const s = state.shapes.find(x => x.id === id);
+    if (s) zoomToBounds(G.bbox(s.contours));
+  }
+
   function renderVectors() {
     const list = $("#vector-list");
     list.innerHTML = "";
     $("#vector-count").textContent = state.shapes.length || "";
+
+    const term = ($("#vec-search") && $("#vec-search").value || "").trim().toLowerCase();
     for (const s of state.shapes) {
+      if (term && s.name.toLowerCase().indexOf(term) < 0) continue;
       const li = document.createElement("li");
       li.className = "vec" + (state.selection.indexOf(s.id) >= 0 ? " selected" : "");
       li.dataset.id = s.id;
       const group = s.groupId != null ? '<span class="gchip">G' + s.groupId + "</span>" : "";
+      const bb = G.bbox(s.contours);
+      const dims = bb ? Math.round(bb.maxX - bb.minX) + "×" + Math.round(bb.maxY - bb.minY) : "";
       li.innerHTML =
         '<span class="name">' + esc(s.name) + "</span>" + group +
-        '<span class="meta">' + s.contours.length + "c</span>" +
+        '<span class="meta">' + dims + " · " + s.contours.length + "c</span>" +
         '<button class="del" data-del="' + s.id + '" title="Delete">✕</button>';
       list.appendChild(li);
     }
@@ -1103,6 +1194,7 @@
       gb.disabled = !many;
       ug.disabled = !grouped;
     }
+    updateSelectionPanel();
   }
 
   function field(label, key, type, value, step, extra) {
@@ -1811,6 +1903,31 @@
       draw();
     }
   });
+
+  $("#vector-list").addEventListener("dblclick", e => {
+    const li = e.target.closest(".vec");
+    if (!li) return;
+    const id = parseInt(li.dataset.id, 10);
+    const shape = state.shapes.find(s => s.id === id);
+    if (!shape) return;
+    selectShape(shape, false);
+    renderVectors();
+    draw();
+    zoomToShape(id);
+  });
+
+  $("#vec-search").addEventListener("input", renderVectors);
+
+  ["#sel-w", "#sel-h"].forEach(sel => {
+    const el = $(sel);
+    if (!el) return;
+    el.addEventListener("change", applySelectionSize);
+    el.addEventListener("keydown", e => {
+      if (e.key === "Enter") { e.preventDefault(); applySelectionSize(); }
+    });
+  });
+  $("#sel-apply").addEventListener("click", applySelectionSize);
+  $("#sel-centre").addEventListener("click", () => centreSelection("both"));
 
   $("#op-list").addEventListener("click", e => {
     const card = e.target.closest(".op-card");

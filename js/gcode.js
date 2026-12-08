@@ -342,8 +342,9 @@
           }
 
           const tabTop = chain.dogbone ? null : tabTopFor(z);
+          const circular = arcsOn && chain.closed && !tabTop && !chain.dogbone && !!circleFit(chain.pts);
 
-          if (p.ramp !== false && firstAtLevel && !tabTop && !chain.dogbone) {
+          if (p.ramp !== false && firstAtLevel && !tabTop && !chain.dogbone && !circular) {
             if (!canLink) {
               const z0 = cur.z;
               move("cut", null, null, z0, p.plunge);

@@ -53,6 +53,11 @@ if (-not (Test-Path ".git")) {
   git commit -m "CNC Studio Lite" | Out-Null
 }
 
+git add -A
+if (git status --porcelain) {
+  git commit -m "Update" | Out-Null
+}
+
 $owner = (gh api user --jq ".login" 2>&1 | Select-Object -Last 1)
 if (-not $owner) { Stop-Here "Could not read your GitHub login. Run: gh auth status" }
 
