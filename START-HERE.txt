@@ -1,0 +1,66 @@
+CNC STUDIO LITE — START HERE
+============================
+
+A 2.5D CAM program for the Genmitsu 3018-MX3. It runs from a folder in the
+browser. No installation, no account, no internet.
+
+------------------------------------------------------------------
+1. PUT IT ON THE PC
+------------------------------------------------------------------
+Copy the whole folder (not just index.html) to the desktop, or run it straight
+from the USB stick. Keep js/ and vendor/ next to index.html.
+
+If Windows downloaded the ZIP from the internet, right-click the ZIP ->
+Properties -> tick "Unblock" -> OK, before extracting. Otherwise Edge may
+refuse to run the scripts.
+
+Extract it with right-click -> Extract All. Do not open index.html from inside
+the ZIP preview window.
+
+------------------------------------------------------------------
+2. OPEN IT
+------------------------------------------------------------------
+Double-click  index.html  and choose Microsoft Edge or Google Chrome.
+
+  index.html        the CAM program
+  kb.html           the guide and step-by-step instructions
+  tour.html         a 35-second animated walkthrough
+  selftest.html     automated checks (no machine needed)
+  clipart/          starter shapes + index.html to browse them
+
+Firefox and Safari can do the design work but cannot connect to the machine.
+
+------------------------------------------------------------------
+3. CONNECT THE MACHINE (optional)
+------------------------------------------------------------------
+- Plug the 3018's USB cable into the PC.
+- Close Candle or any other sender; only one program can own the port.
+- In the app: Control -> Connect... -> choose the CH340 port.
+- Windows may ask for permission; allow it.
+
+No driver? Install the CH340 driver once (it needs internet or a copy of the
+installer). Without it, no port will appear in the list.
+
+------------------------------------------------------------------
+4. FIRST JOB
+------------------------------------------------------------------
+Draw a shape (press R and drag) or import a DXF/SVG.
+Add + Profile (or + Area clearance), set the tool and depth.
+Press G-code to read it, then Control -> Send job.
+
+The guide (kb.html) has a numbered walkthrough and a troubleshooting chapter.
+If anything looks wrong, run Control -> Self-test before cutting.
+
+------------------------------------------------------------------
+5. NOTES
+------------------------------------------------------------------
+- Everything is in millimetres, feed in mm/min.
+- Your tool list and machine settings are saved in this browser on this PC.
+- Save projects with the Save button (.cncproj); export G-code with Export (.nc).
+- Fonts come from the PC; "Scan installed fonts" lists what this machine has.
+- The app never sends anything over the network, and no job data leaves the PC.
+- To update, replace the folder with a newer copy. Keep your .cncproj and .nc
+  files somewhere else — they are your work, not part of the program.
+
+Questions the guide does not answer? Control -> Self-test -> Copy report gives
+a technician everything needed to help.
